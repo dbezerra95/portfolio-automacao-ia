@@ -1,49 +1,51 @@
-# Assistente para loja de autopeças
-> Automatiza a triagem de mensagens e libera o atendimento para intervenção humana.
+# Auto Parts Store Assistant
 
-**O que este projeto prova**
-- Responde a clientes com apoio de um modelo de linguagem.
-- Pausa o bot quando uma pessoa assume a conversa.
-- Identifica fornecedores e spam, protege dados pessoais e registra decisões para auditoria.
+**English** | [Português](README.pt-BR.md)
+> Automates message triage and allows people to take over customer service.
 
-## Demonstração
-![Conversa com atendimento humano e triagem de fornecedor](docs/conversa.png)
+**What this project demonstrates**
+- Responds to customers with support from a language model.
+- Pauses the bot when a person takes over a conversation.
+- Identifies suppliers and spam, protects personal data and logs decisions for auditing.
 
-A conversa demonstra a pausa após intervenção humana e a triagem de fornecedor.
+## Demo
+![Conversation with human takeover and supplier triage](docs/conversa.png)
 
-## Como funciona
+The conversation demonstrates pausing after human intervention and supplier triage.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Webhook] --> B[Classificação e pausa]
-    B -->|cliente| C[Provedor LLM]
-    B -->|humano| D[(SQLite)]
-    B -->|fornecedor ou spam| E[Triagem]
+    A[Webhook] --> B[Classification and pause]
+    B -->|customer| C[LLM provider]
+    B -->|human| D[(SQLite)]
+    B -->|supplier or spam| E[Triage]
 ```
-- O webhook verifica se a conversa está pausada.
-- Mensagens de clientes seguem para o modelo; fornecedores e spam são sinalizados.
-- A resposta é retornada pelo webhook, sem envio real ao WhatsApp.
+- The webhook checks whether the conversation is paused.
+- Customer messages go to the model; suppliers and spam are flagged.
+- The response is returned through the webhook, without actually sending it to WhatsApp.
 
-## Decisões de projeto
-- Atendimento humano pausa a conversa por 12 horas por padrão, configurável por `HUMAN_PAUSE_HOURS`.
-- Fornecedores são sinalizados e spam é silenciado, sem resposta automática.
-- Dados pessoais são mascarados antes do envio ao modelo; o log de auditoria registra decisões sem conteúdo ou telefone em claro.
-- O simulador usa um provedor fictício e não precisa de credenciais.
+## Design decisions
+- Human takeover pauses the conversation for 12 hours by default, configurable through `HUMAN_PAUSE_HOURS`.
+- Suppliers are flagged and spam is silenced, without an automatic response.
+- Personal data is masked before being sent to the model; the audit log records decisions without message content or plaintext phone numbers.
+- The simulator uses a mock provider and requires no credentials.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Stack: Python 3.12, FastAPI, Pydantic, HTTPX e SQLite.
+Stack: Python 3.12, FastAPI, Pydantic, HTTPX and SQLite.
 
 ```bash
 uv sync
 uv run python simulate.py
 ```
-Para usar a API real, configure as variáveis de `.env.example` no ambiente e execute `uv run uvicorn app:app`. A URL base deve apontar para uma API compatível com OpenAI, incluindo `/v1` quando necessário.
+To use the real API, set the variables from `.env.example` in the environment and run `uv run uvicorn app:app`. The base URL must point to an OpenAI-compatible API, including `/v1` when needed.
 
-Testes:
+Tests:
 ```bash
 uv run pytest -q
 ```
 
-Variáveis em `.env.example`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `DATABASE_PATH`, `HUMAN_PAUSE_HOURS` e `AUDIT_LOG_PATH` (padrão: `audit.jsonl`).
+Variables in `.env.example`: `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`, `DATABASE_PATH`, `HUMAN_PAUSE_HOURS` and `AUDIT_LOG_PATH` (default: `audit.jsonl`).
 </details>

@@ -1,48 +1,50 @@
-# Zonas de manejo para amostragem de solo
-> Identifica diferenças persistentes de vegetação em um talhão e sugere onde coletar amostras de solo.
+# Management Zones for Soil Sampling
 
-**O que este projeto prova**
-- Compara o talhão consigo mesmo em diferentes safras.
-- Separa áreas de menor e maior vigor relativo e sugere pontos de coleta.
-- Gera mapas, pontos geográficos e um resumo auditável das cenas utilizadas.
+**English** | [Português](README.pt-BR.md)
+> Identifies persistent vegetation differences within a field and suggests where to collect soil samples.
 
-## Demonstração
-![Quadros do reel da série Olho na Lavoura no Instagram](docs/reel-instagram.jpg)
+**What this project demonstrates**
+- Compares a field against itself across growing seasons.
+- Separates areas of lower and higher relative vigor and suggests sampling points.
+- Produces maps, geographic points and an auditable summary of the scenes used.
 
-O mesmo método em produção, contado na série *Olho na Lavoura* do Instagram [@dbctech.br](https://www.instagram.com/dbctech.br/): zonas por pivô a partir de quatro safras e, nos talhões uniformes, um único ponto de coleta, sem zona inventada.
+## Demo
+![Frames from the Olho na Lavoura Instagram reel](docs/reel-instagram.jpg)
 
-![Zonas de manejo sobre imagem em cor real](docs/zonas.png)
-Zonas ordenadas do menor para o maior NDVI relativo; Z1, Z2 e Z3 marcam os pontos sugeridos e a legenda mostra a porcentagem da área mapeada.
+The same method in production, presented in the Instagram series *Olho na Lavoura* [@dbctech.br](https://www.instagram.com/dbctech.br/): zones for each center-pivot field based on four growing seasons and, in uniform fields, a single sampling point without inventing zones.
 
-![NDVI relativo médio](docs/ndvi_relativo.png)
-Vermelho indica valores abaixo da mediana do talhão; verde indica valores acima.
+![Management zones over a true-color image](docs/zonas.png)
+Zones are ordered from lowest to highest relative NDVI (Normalized Difference Vegetation Index); Z1, Z2 and Z3 mark the suggested points, and the legend shows the percentage of the mapped area.
 
-## Como funciona
+![Mean relative NDVI](docs/ndvi_relativo.png)
+Red indicates values below the field median; green indicates values above it.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Polígono do talhão] --> B[Cenas Sentinel-2]
-    B --> C[Pico e mediana por safra]
-    C --> D[Média relativa entre safras]
-    D --> E[Zonas e pontos de coleta]
-    E --> F[Mapas e resumo]
+    A[Field polygon] --> B[Sentinel-2 scenes]
+    B --> C[Peak and median per season]
+    C --> D[Relative mean across seasons]
+    D --> E[Zones and sampling points]
+    E --> F[Maps and summary]
 ```
-- Para cada safra, usa o maior NDVI válido de cada pixel e divide pela mediana do talhão.
-- Calcula a média entre safras e agrupa os valores em zonas ordenadas.
-- Exclui um disco de 40 m no centro do pivô e uma faixa de 20 m na borda interna. Uma mediana local reduz linhas finas e manchas menores que 2.500 m² são incorporadas às zonas vizinhas. O ponto de coleta fica no pixel mais distante da borda do maior componente de cada zona.
-- As zonas indicam onde amostrar o solo; não diagnosticam a causa das diferenças. A análise laboratorial investiga essa causa.
+- For each season, takes each pixel's highest valid NDVI and divides it by the field median.
+- Computes the mean across seasons and groups values into ordered zones.
+- Excludes a 40 m disk at the pivot center and a 20 m strip along the inside edge. A local median reduces thin lines, and patches smaller than 2,500 m² are merged into neighboring zones. The sampling point is placed at the pixel farthest from the boundary of each zone's largest component.
+- Zones indicate where to sample soil; they do not diagnose the cause of differences. Laboratory analysis investigates that cause.
 
-## Decisões de projeto
-- Imagens públicas Sentinel-2 L2A do Microsoft Planetary Computer dispensam chave, mas dependem da disponibilidade do serviço.
-- A área circular aproximada em Cristalina, GO, foi escolhida apenas para demonstração; não representa um limite cadastral ou recomendação agronômica.
-- A comparação pela mediana do próprio talhão destaca diferenças internas, sem comparar diretamente culturas ou propriedades.
+## Design decisions
+- Public Sentinel-2 L2A imagery from Microsoft Planetary Computer requires no key, but depends on service availability.
+- The approximate circular area in Cristalina, GO (Goiás, Brazil), was chosen only for demonstration; it does not represent a cadastral boundary or agronomic recommendation.
+- Comparing against the field's own median highlights internal differences without directly comparing crops or properties.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-- Python 3.12, uv, NumPy, SciPy, scikit-learn, Rasterio, Pillow, PySTAC Client e planetary-computer.
-- Cada safra corresponde a janeiro a junho de um ano completo; são escolhidas até seis cenas com menos de 20% de nuvens na cena. Pixels classificados como vegetação ou solo exposto são utilizados. Pixels sem observação em pelo menos metade das safras ficam fora do mapa.
-- As áreas e porcentagens são aproximadas; as porcentagens usam a área mapeada como denominador. A resolução de análise é próxima de 10 m; as imagens são ampliadas para apresentação.
-- Execute `uv run soil-zones --field demo/field.geojson --seasons 3 --k 3 --out out/` para gerar os arquivos. O GeoJSON deve conter um único polígono em longitude e latitude (WGS84). As opções `--center-radius-m`, `--edge-buffer-m` e `--min-patch-area-m2` ajustam as exclusões e a área mínima; o centro do pivô é estimado pelo centro da extensão do polígono.
-- Execute `uv run pytest -q` para rodar os testes offline. A execução real requer acesso à internet e não exige variáveis de ambiente.
+- Python 3.12, uv, NumPy, SciPy, scikit-learn, Rasterio, Pillow, PySTAC Client and planetary-computer.
+- Each growing season covers January through June of a complete year; up to six scenes with less than 20% scene cloud cover are selected. Pixels classified as vegetation or bare soil are used. Pixels without observations in at least half the seasons are excluded from the map.
+- Areas and percentages are approximate; percentages use the mapped area as the denominator. Analysis resolution is approximately 10 m; images are enlarged for presentation.
+- Run `uv run soil-zones --field demo/field.geojson --seasons 3 --k 3 --out out/` to generate the files. The GeoJSON must contain a single polygon in longitude and latitude (WGS84). The options `--center-radius-m`, `--edge-buffer-m` and `--min-patch-area-m2` adjust exclusions and minimum area; the pivot center is estimated from the center of the polygon's extent.
+- Run `uv run pytest -q` for offline tests. A real run requires internet access and no environment variables.
 
 </details>

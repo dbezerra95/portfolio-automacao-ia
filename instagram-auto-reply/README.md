@@ -1,57 +1,59 @@
-# Resposta automática no Instagram
-> Responde comentários com palavra-chave por mensagem privada, sem atendimento manual.
+# Instagram Auto Reply
 
-**O que este projeto prova**
-- TypeScript e integração com webhook protegido por assinatura.
-- Idempotência no envio e resposta pública opcional.
-- Privacidade por desenho e retenção de 90 dias.
+**English** | [Português](README.pt-BR.md)
+> Replies privately to comments containing a keyword, without manual handling.
 
-Implementação real pronta; ativação em produção aguardando verificação da empresa na Meta.
+**What this project demonstrates**
+- TypeScript and integration with a signature-protected webhook.
+- Idempotent sending and an optional public reply.
+- Privacy by design and 90-day retention.
 
-## Demonstração
+The implementation is ready; production activation is awaiting Meta business verification.
+
+## Demo
 
 ```text
 {"event":"private_reply_sent","comment_id":"comment-fictional"}
 {"event":"cleanup","deleted":1}
 ```
 
-## Como funciona
+## How it works
 
 ```mermaid
 sequenceDiagram
-    participant C as Pessoa
+    participant C as Person
     participant I as Instagram
     participant W as Webhook
-    participant V as Verificação de assinatura
-    participant K as Palavra-chave
-    C->>I: Comenta na publicação
-    I->>W: Envia evento
-    W->>V: Confere HMAC
-    V->>K: Valida comentário
-    K->>I: Solicita DM privada
-    I->>C: Entrega DM
+    participant V as Signature verification
+    participant K as Keyword
+    C->>I: Comments on a post
+    I->>W: Sends event
+    W->>V: Checks HMAC
+    V->>K: Validates comment
+    K->>I: Requests private DM
+    I->>C: Delivers DM
 ```
 
-- O webhook verifica a assinatura antes de interpretar o evento.
-- Uma palavra inteira, sem distinção de acentos ou maiúsculas, inicia a resposta.
-- O ID do comentário é reservado antes do envio; duplicatas não geram outra DM.
-- Uma rotina diária remove registros com mais de 90 dias e renova o token.
+- The webhook verifies the signature before parsing the event.
+- A whole-word keyword match, ignoring accents and case, triggers the reply.
+- The comment ID is reserved before sending; duplicates do not trigger another DM.
+- A daily routine removes records older than 90 days and refreshes the token.
 
-## Decisões de projeto
+## Design decisions
 
-- D1 guarda apenas ID do comentário, IGSID e data, sem texto ou nome de usuário.
-- Falhas são registradas e respondidas com HTTP 200; não há nova tentativa, inclusive após falha de rede, para evitar duplicação. A reserva também permanece se o envio falhar.
-- A renovação mantém o token atualizado no KV; o token inicial é um secret e não aparece nos logs.
+- D1 stores only the comment ID, IGSID and date, without comment text or username.
+- Failures are logged and acknowledged with HTTP 200; there is no retry, including after network failures, to avoid duplicates. The reservation also remains if sending fails.
+- Token refresh keeps the token current in KV; the initial token is a secret and does not appear in logs.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Node 20+, pnpm, TypeScript, Vitest, Cloudflare Workers, D1 e KV.
+Node 20+, pnpm, TypeScript, Vitest, Cloudflare Workers, D1 and KV.
 
-1. Execute `pnpm install --frozen-lockfile`, `pnpm typecheck` e `pnpm test`.
-2. Crie um banco D1 e um namespace KV, preencha seus IDs em `wrangler.jsonc` e aplique `schema.sql` ao D1.
-3. Configure `APP_SECRET`, `VERIFY_TOKEN` e `IG_TOKEN` como secrets. Configure `KEYWORDS` (separadas por vírgula), `DM_TEXT` e `PUBLIC_REPLY` (vazia desativa) no ambiente do Worker. `.dev.vars.example` mostra os nomes com valores fictícios.
-4. Cadastre `/webhook` na Meta e habilite os eventos de comentários e permissões necessárias. A conta precisa cumprir os requisitos da plataforma.
+1. Run `pnpm install --frozen-lockfile`, `pnpm typecheck` and `pnpm test`.
+2. Create a D1 database and a KV namespace, fill in their IDs in `wrangler.jsonc` and apply `schema.sql` to D1.
+3. Set `APP_SECRET`, `VERIFY_TOKEN` and `IG_TOKEN` as secrets. Set `KEYWORDS` (comma-separated), `DM_TEXT` and `PUBLIC_REPLY` (empty to disable) in the Worker environment. `.dev.vars.example` shows the names with fictitious values.
+4. Register `/webhook` with Meta and enable comment events and the required permissions. The account must meet the platform requirements.
 
-O cron renova o token de longa duração e salva o resultado no KV. Proteja o acesso ao namespace; ao trocar manualmente o token inicial, remova também a chave `instagram_token` do KV para usar o novo secret. Os testes são offline.
+The cron refreshes the long-lived token and saves it in KV. Protect access to the namespace; when manually replacing the initial token, also remove the `instagram_token` key from KV to use the new secret. Tests run offline.
 </details>

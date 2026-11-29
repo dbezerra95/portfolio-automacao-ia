@@ -1,37 +1,39 @@
-# Monitor judicial diário
-> Acompanha publicações e movimentações para ajudar no controle de prazos sem abrir portais todos os dias.
+# Daily Court Monitor
 
-**O que este projeto prova**
-- Integração com três bases públicas do Judiciário: DataJud e DJEN do CNJ e PJe do TJDFT, por número de processo, sem login e sem dado de pessoa.
-- Robustez com novas tentativas e alerta de falha.
-- Auditoria e privacidade por desenho.
+**English** | [Português](README.pt-BR.md)
+> Tracks court publications and case activity to help manage deadlines without opening portals every day.
 
-## Demonstração
-![Execução com dados fictícios](docs/execucao.svg)
-Execução simulada com respostas fictícias das APIs.
+**What this project demonstrates**
+- Integration with three public court data sources: DataJud (case metadata) and DJEN (Brazil's national electronic court gazette), both from CNJ (the National Council of Justice), and PJe (electronic court proceedings) at TJDFT (the Federal District and Territories court), by case number, without login or personal data.
+- Resilience through retries and failure alerts.
+- Auditing and privacy by design.
 
-## Como funciona
+## Demo
+![Run with fictitious data](docs/execucao.en.svg)
+A simulated run with fictitious API responses.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Lista de processos] --> B[DataJud, DJEN e PJe TJDFT]
-    B --> C[Comparação com estado]
-    C --> D[Console ou webhook]
-    D --> E[Estado e auditoria]
+    A[Case list] --> B[DataJud, DJEN and PJe TJDFT]
+    B --> C[Compare with state]
+    C --> D[Console or webhook]
+    D --> E[State and audit log]
 ```
-- Consulta comunicações do DJEN, movimentações do PJe nos dois graus e classe, assuntos, órgão julgador e movimentações do DataJud para cada número. O DataJud não fornece texto de decisão nem partes.
-- A primeira execução informa todos os itens encontrados; as seguintes informam apenas novidades.
-- Falhas geram alerta e retorno de erro para o serviço.
-- A auditoria registra contagens, duração e tipo de erro por fonte.
+- Queries DJEN notices, PJe activity at both trial and appellate levels, and DataJud case class, subjects, court division and activity for each case number. DataJud does not provide decision text or parties.
+- The first run reports all items found; later runs report only new items.
+- Failures trigger an alert and return an error to the service.
+- The audit log records counts, duration and error type for each source.
 
-## Decisões de projeto
-- Não há busca por CPF ou nome: somente números de processo, como decisão de privacidade alinhada à LGPD.
-- O estado idempotente guarda identificadores após cada notificação bem-sucedida, permitindo retomada após falhas.
-- O alerta no console ou webhook e a unidade OnFailure tornam falhas visíveis; o hash do processo reduz exposição no log.
+## Design decisions
+- No search by CPF (Brazilian individual taxpayer ID) or name: only case numbers, a privacy decision aligned with LGPD (Brazil's data protection law).
+- Idempotent state stores identifiers after each successful notification, allowing recovery after failures.
+- Console or webhook alerts and the OnFailure unit make failures visible; hashing the case number reduces exposure in logs.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Python, uv, httpx, Pydantic, PyYAML e Rich. As URLs dos dois graus podem ser ajustadas no YAML. O número de exemplo é fictício; substitua-o antes de consultar APIs reais.
+Python, uv, httpx, Pydantic, PyYAML and Rich. URLs for both court levels can be adjusted in YAML. The sample case number is fictitious; replace it before querying real APIs.
 
 ```bash
 uv sync
@@ -39,7 +41,7 @@ uv run judicial-monitor run --config config.example.yaml --dry-run
 uv run pytest -q
 ```
 
-Configure `DATAJUD_API_KEY` com a chave pública publicada pelo CNJ na [documentação do DataJud](https://datajud-wiki.cnj.jus.br/api-publica/acesso/). Os tribunais DataJud mapeados são TJDFT e TJSP; outros informam erro de configuração.
+Set `DATAJUD_API_KEY` to the public key published by CNJ in the [DataJud documentation](https://datajud-wiki.cnj.jus.br/api-publica/acesso/). The mapped DataJud courts are TJDFT and TJSP (the São Paulo state court); others return a configuration error.
 
-O dry-run consulta as APIs e escreve auditoria, mas imprime notificações e não altera o estado. Sem dry-run, `DISCORD_WEBHOOK_URL` define o webhook; sem ela, usa-se o console. Veja `.env.example` e exporte a variável no shell ou configure o arquivo `.env` para o serviço. Estado e auditoria são relativos ao arquivo de configuração. Os arquivos em `deploy/` são exemplos de unidades de usuário systemd; ajuste os caminhos e ative o timer. Horário usa o fuso do sistema. As APIs externas podem mudar ou ficar indisponíveis.
+Dry-run queries the APIs and writes audit logs, but prints notifications and leaves state unchanged. Without dry-run, `DISCORD_WEBHOOK_URL` sets the webhook; if absent, the console is used. See `.env.example` and export the variable in the shell or configure the `.env` file for the service. State and audit paths are relative to the configuration file. Files in `deploy/` are example systemd user units; adjust paths and enable the timer. Scheduling uses the system time zone. External APIs may change or become unavailable.
 </details>

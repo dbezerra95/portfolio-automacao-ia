@@ -1,42 +1,44 @@
-# Classificação de empresas com Spark e IA
+# Company Classification with Spark and AI
 
-> Uma cascata de classificação para empresas, com consulta seletiva à LLM nos casos de menor confiança.
+**English** | [Português](README.pt-BR.md)
 
-**O que este projeto demonstra**
+> A company classification cascade that selectively queries an LLM for lower-confidence cases.
 
-- O projeto original processou uma base de 28,4 milhões de empresas, dos dados abertos CNPJ da Receita, em Spark num desktop.
-- No teste original, o baseline Dummy atingiu 23,8% e o C2 (Spark ML), 71,7%.
-- No recorte comparado com LLM, de 2.996 casos, a LLM zero-shot atingiu 54,9%, o C2 59,8% e a LLM com contexto (top-3 do C2 + exemplos) 63,9%.
-- O roteamento para a LLM ocorre somente abaixo de 0,8 de confiança.
+**What this project demonstrates**
 
-Split 80/10/10 por hash do CNPJ básico, limiar calibrado em split separado.
+- The original project processed 28.4 million companies from open CNPJ (Brazilian company registration) data published by Receita Federal (Brazil's federal revenue service), using Spark on a desktop.
+- On the original test set, the Dummy baseline reached 23.8% and C2 (Spark ML) reached 71.7%.
+- On the 2,996-case subset compared with an LLM, the zero-shot LLM reached 54.9%, C2 reached 59.8%, and the LLM with context (C2 top 3 + examples) reached 63.9%.
+- Routing to the LLM occurs only below 0.8 confidence.
 
-## Demonstração
+An 80/10/10 split uses a hash of the base CNPJ identifier, with the threshold calibrated on a separate split.
 
-![Tabela da cascata em dados sintéticos](docs/cascata.svg)
+## Demo
 
-Na réplica, a etapa LLM é simulada; o ganho real da LLM foi medido no projeto original. O simulador retorna o primeiro candidato, portanto não produz ganho de acurácia sobre o C2. O Spark nesta réplica roda localmente sobre dados sintéticos para mostrar o pipeline, não a escala do projeto original.
+![Cascade table on synthetic data](docs/cascata.en.svg)
 
-## Como funciona
+In this replica, the LLM stage is simulated; the actual LLM improvement was measured in the original project. The simulator returns the first candidate, so it provides no accuracy improvement over C2. Spark in this replica runs locally on synthetic data to demonstrate the pipeline, rather than the original project's scale.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Nomes fictícios] --> B[C0: palavras-chave]
-    B --> C[C1/C2: modelo Spark]
-    C --> D{Confiança abaixo de 0,8?}
-    D -->|Sim| E[C3: LLM com candidatos e exemplos]
-    D -->|Não| F[Resultado e métricas]
+    A[Fictitious names] --> B[C0: keywords]
+    B --> C[C1/C2: Spark model]
+    C --> D{Confidence below 0.8?}
+    D -->|Yes| E[C3: LLM with candidates and examples]
+    D -->|No| F[Result and metrics]
     E --> F
 ```
 
-O Spark calcula confiança, roteamento e métricas. Somente as linhas roteadas são coletadas para consulta ao provedor. A acurácia de C3 considera apenas essas linhas; a acurácia da cascata final considera todo o teste.
+Spark computes confidence, routing and metrics. Only routed rows are collected for provider queries. C3 accuracy considers only those rows; final cascade accuracy considers the entire test set.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-- Python, PySpark ML, Rich e pytest. Java 17 deve estar disponível no PATH ou em `JAVA_HOME`.
-- Execute `uv run spark-cascade --rows 2000 --threshold 0.8` e `uv run pytest -q`.
-- Para gerar a imagem: `uv run spark-cascade --rows 2000 --threshold 0.8 --svg docs/cascata.svg`.
-- O provedor padrão é simulado. Opcionalmente, configure `OPENAI_BASE_URL`, `OPENAI_MODEL` e `OPENAI_API_KEY` conforme `.env.example` e use `--provider openai`.
-- A réplica usa validação cruzada em duas partições do treino e avaliação em teste separado, com TF-IDF e regressão logística multinomial.
+- Python, PySpark ML, Rich and pytest. Java 17 must be available on PATH or in `JAVA_HOME`.
+- Run `uv run spark-cascade --rows 2000 --threshold 0.8` and `uv run pytest -q`.
+- To generate the image: `uv run spark-cascade --rows 2000 --threshold 0.8 --svg docs/cascata.svg`.
+- The default provider is simulated. Optionally, set `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY` as shown in `.env.example` and use `--provider openai`.
+- The replica uses two-fold cross-validation on the training set and evaluation on a separate test set, with TF-IDF and multinomial logistic regression.
 </details>

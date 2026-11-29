@@ -1,39 +1,41 @@
-# Coletores RPA
-> Automatiza coletas de páginas públicas e identifica mudanças sem duplicar registros.
+# RPA Collectors
 
-**O que este projeto prova**
-- Coleta e normaliza dados de duas fontes de prática.
-- Reconhece registros já coletados em novas execuções.
-- Contabiliza criações, alterações e itens inalterados.
+**English** | [Português](README.pt-BR.md)
+> Automates collection from public pages and detects changes without duplicating records.
 
-## Demonstração
-![Duas execuções da coleta](docs/idempotencia.svg)
+**What this project demonstrates**
+- Collects and normalizes data from two practice sources.
+- Recognizes previously collected records on subsequent runs.
+- Counts new, updated and unchanged items.
 
-A segunda execução reconhece os registros existentes sem duplicá-los.
+## Demo
+![Two collection runs](docs/idempotencia.en.svg)
 
-## Como funciona
+The second run recognizes existing records without duplicating them.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Books sandbox] -->|Playwright| C[Normalização]
-    B[Quotes sandbox] -->|HTTPX e HTML| C
-    C --> D[(SQLite com hash)]
-    D --> E[Contagens]
+    A[Books sandbox] -->|Playwright| C[Normalization]
+    B[Quotes sandbox] -->|HTTPX and HTML| C
+    C --> D[(SQLite with hash)]
+    D --> E[Counts]
 ```
-- Cada coletor percorre páginas de uma fonte pública de prática.
-- Os dados são normalizados e comparados com os registros salvos.
-- A execução informa quantos itens foram criados, alterados ou mantidos.
+- Each collector traverses pages from a public practice source.
+- Data is normalized and compared with saved records.
+- Each run reports how many items were created, updated or left unchanged.
 
-## Decisões de projeto
-- A chave natural e o hash permitem reexecutar sem criar duplicatas e detectar alterações.
-- A navegação com Playwright coleta livros em um sandbox público de prática.
-- O coletor HTTP evita navegador quando o HTML estático basta.
+## Design decisions
+- The natural key and hash allow reruns without duplicates and enable change detection.
+- Playwright navigation collects books from a public practice sandbox.
+- The HTTP collector avoids a browser when static HTML is sufficient.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Stack: Python 3.12, Playwright, HTTPX, BeautifulSoup, Pydantic e SQLite.
+Stack: Python 3.12, Playwright, HTTPX, BeautifulSoup, Pydantic and SQLite.
 
-Os sites `books.toscrape.com` e `quotes.toscrape.com` são sandboxes públicos para prática de scraping.
+The sites `books.toscrape.com` and `quotes.toscrape.com` are public sandboxes for scraping practice.
 ```bash
 uv sync
 uv run playwright install chromium
@@ -41,9 +43,9 @@ uv run collect books --pages 2
 uv run collect quotes --pages 2 --db records.db
 ```
 
-Testes:
+Tests:
 ```bash
 uv run pytest -q
 ```
-Os testes usam HTML local e não iniciam navegador nem acessam a rede.
+Tests use local HTML and do not launch a browser or access the network.
 </details>

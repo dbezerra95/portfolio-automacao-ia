@@ -1,50 +1,52 @@
-# Roteador de LLM
-> Mantém respostas disponíveis ao tentar outro provedor quando o primeiro falha temporariamente.
+# LLM Router
 
-**O que este projeto prova**
-- Consulta provedores em sequência até obter uma resposta válida.
-- Informa qual provedor respondeu e quanto tempo levou.
-- Diferencia falhas temporárias de erros de configuração.
+**English** | [Português](README.pt-BR.md)
+> Keeps responses available by trying another provider when the first has a temporary failure.
 
-## Demonstração
-![Fallback entre provedores](docs/fallback.svg)
+**What this project demonstrates**
+- Queries providers in sequence until a valid response is received.
+- Reports which provider responded and how long it took.
+- Distinguishes temporary failures from configuration errors.
 
-O roteador tenta três provedores até obter uma resposta válida.
+## Demo
+![Fallback between providers](docs/fallback.en.svg)
 
-## Como funciona
+The router tries three providers before receiving a valid response.
+
+## How it works
 ```mermaid
 flowchart LR
     A[CLI] --> B[Router]
-    B --> C[Provedor 1]
-    C -->|falha temporária| D[Provedor 2]
-    B --> E[Resposta e latência]
+    B --> C[Provider 1]
+    C -->|temporary failure| D[Provider 2]
+    B --> E[Response and latency]
 ```
-- A solicitação segue para os provedores configurados para a tarefa.
-- Falhas temporárias ou respostas vazias acionam a próxima tentativa.
-- A resposta inclui o provedor e sua latência.
+- The request goes to the providers configured for the task.
+- Temporary failures or empty responses trigger the next attempt.
+- The response includes the provider and its latency.
 
-## Decisões de projeto
-- Timeout, erro 429, erro 5xx e conteúdo vazio acionam fallback.
-- Erros HTTP de configuração, como autenticação inválida, são propagados.
-- Tarefas desconhecidas e chaves ausentes geram erro de configuração antes de qualquer solicitação.
-- Chaves ficam em variáveis de ambiente, fora do arquivo TOML.
+## Design decisions
+- Timeouts, HTTP 429, HTTP 5xx and empty content trigger fallback.
+- HTTP configuration errors, such as invalid authentication, are propagated.
+- Unknown tasks and missing keys raise a configuration error before any request.
+- Keys stay in environment variables, outside the TOML file.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Stack: Python 3.12, HTTPX, Pydantic e TOML.
+Stack: Python 3.12, HTTPX, Pydantic and TOML.
 
-Edite `providers.toml` com URLs e modelos reais e exporte as variáveis indicadas em `.env.example`.
+Edit `providers.toml` with real URLs and models and export the variables listed in `.env.example`.
 ```bash
 uv sync
 uv run llm-router "Explique automação"
 ```
-Use `--config arquivo.toml` para outra configuração e `--task code` para escolher uma lista configurada em `tasks.code`.
+Use `--config arquivo.toml` for a different configuration and `--task code` to select a list configured in `tasks.code`.
 
-Testes:
+Tests:
 ```bash
 uv run pytest -q
 ```
 
-Variáveis em `.env.example`: `PROVIDER_ONE_API_KEY` e `PROVIDER_TWO_API_KEY`.
+Variables in `.env.example`: `PROVIDER_ONE_API_KEY` and `PROVIDER_TWO_API_KEY`.
 </details>

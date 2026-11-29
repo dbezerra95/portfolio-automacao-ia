@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-label="Execução demonstrativa com dados fictícios das três bases">
+<rect width="900" height="300" rx="8" fill="#292929"/>
+<g font-family="monospace" font-size="20" fill="#c5c8c6">
+<text x="25" y="40" fill="#68a0b3">judicial-monitor | demo run | fictitious data</text>
+<text x="25" y="80">dry-run: console notices, state unchanged</text>
+<text x="25" y="125">*******-**.****.*.**.0001 | DJEN | Notice</text>
+<text x="25" y="160">*******-**.****.*.**.0001 | PJe TJDFT 1g | Filing</text>
+<text x="25" y="195">*******-**.****.*.**.0001 | PJe TJDFT 2g | Filing</text>
+<text x="25" y="230">*******-**.****.*.**.0001 | DataJud | Assignment</text>
+<text x="25" y="270" fill="#98a84b">Done: 4 simulated new items.</text>
+</g></svg>

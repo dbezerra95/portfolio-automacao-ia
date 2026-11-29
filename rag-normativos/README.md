@@ -1,21 +1,23 @@
-# RAG de normativos
-> Responde perguntas em português sobre a LC 108/2001 e a LC 109/2001 citando o artigo de onde a resposta saiu, e recusa quando não encontra.
+# RAG for Brazilian Pension Regulations
 
-**O que este projeto prova**
-- Recuperação por artigo sobre texto oficial baixado do planalto.gov.br, com metadados de norma e artigo.
-- Guardrails verificáveis: recusa sem chamar o LLM quando a busca não acha nada relevante e invalida respostas que citam artigo que não foi recuperado.
-- Execução local por padrão (Ollama), com API FastAPI e um fluxo n8n que encaminha para a área responsável o que não tem base.
+**English** | [Português](README.pt-BR.md)
+> Answers questions in Portuguese about Brazilian pension-fund law, LC 108/2001 and LC 109/2001 (complementary laws), citing the source article and declining when no supporting text is found.
 
-## Demonstração
-Perguntas reais com Ollama local (`qwen2.5:7b` para a resposta, `bge-m3` para os embeddings), em 17/11/2026:
+**What this project demonstrates**
+- Article-level retrieval over official text downloaded from planalto.gov.br, with law and article metadata.
+- Verifiable guardrails: declines without calling the LLM when retrieval finds nothing relevant, and rejects answers citing articles that were not retrieved.
+- Local execution by default (Ollama), with a FastAPI API and an n8n flow that forwards unsupported questions to the responsible team.
 
-| Pergunta | Resposta do modelo (resumo) | Citação conferida | `grounded` |
+## Demo
+Real questions with local Ollama (`qwen2.5:7b` for answers, `bge-m3` for embeddings), on November 17, 2026. Questions and model answer summaries remain in Portuguese:
+
+| Question | Model answer (summary) | Verified citation | `grounded` |
 | --- | --- | --- | --- |
 | O participante pode levar o dinheiro acumulado para outro plano? | Sim, por portabilidade, que não caracteriza resgate | LC 109/2001, Art. 27 | `true` |
 | Em quanto tempo prescreve o direito a receber benefícios não pagos? | Cinco anos, ressalvados menores dependentes, incapazes e ausentes | LC 109/2001, Art. 75 | `true` |
-| Qual a capital da França? | Recusa sem chamar o modelo | nenhuma | `false` |
+| Qual a capital da França? | Declined without calling the model | none | `false` |
 
-Saída completa de uma pergunta na CLI:
+Full CLI output for one question:
 
 ```text
 $ uv run rag-normativos ask "Em quanto tempo prescreve o direito a receber benefícios não pagos?"
@@ -28,7 +30,7 @@ incapazes ou ausentes, conforme regulamentado pelo Código Civil.
 grounded: true
 ```
 
-O mesmo fluxo pelo n8n (importado e testado no n8n 2.48.4), via `POST /webhook/pergunta-normativos`:
+The same flow through n8n (imported and tested in n8n 2.48.4), via `POST /webhook/pergunta-normativos`:
 
 ```json
 {"status": "answered",
@@ -37,77 +39,77 @@ O mesmo fluxo pelo n8n (importado e testado no n8n 2.48.4), via `POST /webhook/p
 {"status": "forwarded", "answer": "Sua pergunta foi encaminhada para a área responsável."}
 ```
 
-Cada chamada grava uma linha no log de auditoria:
+Each call writes one line to the audit log:
 
 ```json
 {"question": "Qual a capital da França?", "retrieved": [], "grounded": false}
 ```
 
-## Como funciona
+## How it works
 ```mermaid
 flowchart LR
     A[planalto.gov.br] --> B[fetch_corpus.py]
-    B --> C[data/ texto limpo]
-    C --> D[Chunks por artigo]
-    D --> E[Índice BM25 ou embeddings]
-    Q[Pergunta] --> E
-    E --> F{Melhor trecho acima do limiar?}
-    F -- não --> R[Recusa, grounded false]
-    F -- sim --> G[LLM local OpenAI-compatível]
-    G --> H{Artigos citados foram recuperados?}
-    H -- não --> R
-    H -- sim --> S[Resposta e citações, grounded true]
-    S --> L[Auditoria JSONL]
+    B --> C[data/ clean text]
+    C --> D[Article chunks]
+    D --> E[BM25 or embedding index]
+    Q[Question] --> E
+    E --> F{Best passage above threshold?}
+    F -- no --> R[Decline, grounded false]
+    F -- yes --> G[Local OpenAI-compatible LLM]
+    G --> H{Were cited articles retrieved?}
+    H -- no --> R
+    H -- yes --> S[Answer and citations, grounded true]
+    S --> L[JSONL audit log]
     R --> L
     S --> N[n8n]
     R --> N
-    N --> P[Resposta ou encaminhamento à área responsável]
+    N --> P[Answer or forward to responsible team]
 ```
-- O texto compilado das duas leis é baixado do Planalto por `scripts/fetch_corpus.py` e versionado limpo em `data/` (texto de lei é domínio público, Lei 9.610/1998, art. 8º, IV).
-- Cada artigo, com parágrafos e incisos, vira um chunk com `norma` e `artigo`. Artigos vetados ficam fora.
-- A pergunta é buscada por BM25 (padrão, sem modelo) ou por embeddings; só passa ao modelo se o melhor trecho atingir o limiar.
-- O n8n recebe a pergunta por webhook, chama `POST /ask` e responde com a resposta citada ou avisa que a pergunta foi encaminhada à área responsável.
+- The consolidated text of both laws is downloaded from Planalto (the Brazilian presidency's official website) by `scripts/fetch_corpus.py` and versioned as clean text in `data/` (legal text is in the public domain under Lei 9.610/1998, art. 8º, IV).
+- Each article, including paragraphs and clauses, becomes a chunk with `norma` and `artigo`. Vetoed articles are excluded.
+- Questions are searched using BM25 (default, no model) or embeddings; only if the best passage meets the threshold is the question sent to the model.
+- n8n receives the question through a webhook, calls `POST /ask` and returns the cited answer or a notice that the question was forwarded to the responsible team.
 
-## Decisões de projeto
-- BM25 próprio, sem dependência: é determinístico e testável sem rede. O escore é normalizado pelo máximo que um trecho poderia atingir para aquela pergunta, e termos fora do vocabulário das leis contam contra, o que torna o limiar (0,18, ajustável em `MIN_SCORE`) comparável entre perguntas.
-- Limitação conhecida da busca lexical, medida com modelo real: perguntas parafraseadas perdem escore. "Em quanto tempo prescreve o direito a receber benefícios não pagos?" achou o Art. 75 em primeiro lugar com 0,179 e foi recusada pelo limiar de 0,18; "capital da França" ficou em 0,148. A margem é pequena demais para uso real, então o BM25 fica como modo sem dependência para testes e CI.
-- Embeddings (`index --embeddings`, endpoint `/embeddings` compatível com OpenAI) com `bge-m3`, que é multilíngue: perguntas sobre as leis pontuaram entre 0,57 e 0,70 e perguntas fora do escopo entre 0,25 e 0,40, daí o limiar padrão de 0,5. O `nomic-embed-text` foi descartado: deu 0,61 para "capital da França", acima de perguntas reais.
-- Modelo local por padrão (`http://localhost:11434/v1`), para que nada saia da máquina. Apontar `LLM_BASE_URL` para um provedor externo envia trechos de lei pública, nunca dado pessoal.
-- Citação conferida depois da geração: todo `Art. N` da resposta precisa estar entre os trechos recuperados. Faixas ("Arts. 12 a 17", com "a", "ao", "até" ou hífen) são expandidas e todos os artigos da faixa precisam ter sido recuperados. Quando a resposta nomeia a norma ("LC 109/2001", "LC nº 109", "Lei Complementar 109", "Lei 109"), o par norma e artigo precisa bater com um trecho recuperado, e só esses trechos aparecem nas citações. Sem norma nomeada, vale só o número.
-- Referência explícita a qualquer outra norma (Constituição, CF, Decreto, Resolução, Lei ou LC de outro número) reprova a resposta, porque o corpus só tem a LC 108/2001 e a LC 109/2001. Resposta sem nenhuma citação também é tratada como sem base, porque não é verificável.
-- Se o modelo estiver indisponível, a API responde `grounded: false` em vez de erro, para o fluxo n8n encaminhar a pergunta a uma pessoa.
-- Auditoria em JSONL com pergunta, artigos recuperados e `grounded`. Interpretação e resposta oficial ficam com a área responsável; esta ferramenta só localiza o texto.
-- Avaliação de recuperação em teste: 8 perguntas, com o artigo esperado (extraído do texto em `data/`) entre os 3 primeiros resultados.
+## Design decisions
+- A custom BM25 implementation with no dependency: deterministic and testable offline. Scores are normalized by the maximum a passage could achieve for that question, and terms outside the laws' vocabulary count against the score, making the threshold (0.18, adjustable through `MIN_SCORE`) comparable across questions.
+- Known lexical retrieval limitation, measured with a real model: paraphrased questions lose score. "Em quanto tempo prescreve o direito a receber benefícios não pagos?" ranked Art. 75 first with 0.179 and was declined at the 0.18 threshold; "capital da França" scored 0.148. The margin is too narrow for real use, so BM25 remains a dependency-free mode for tests and CI.
+- Embeddings (`index --embeddings`, OpenAI-compatible `/embeddings` endpoint) with the multilingual `bge-m3`: questions about the laws scored between 0.57 and 0.70, while out-of-scope questions scored between 0.25 and 0.40, hence the default 0.5 threshold. `nomic-embed-text` was rejected: it scored "capital da França" at 0.61, above actual questions about the laws.
+- A local model by default (`http://localhost:11434/v1`) keeps everything on the machine. Pointing `LLM_BASE_URL` at an external provider sends public legal passages, never personal data.
+- Citations are checked after generation: every `Art. N` in the answer must be among the retrieved passages. Ranges ("Arts. 12 a 17", using "a", "ao", "até" or a hyphen) are expanded and every article in the range must have been retrieved. When the answer names the law ("LC 109/2001", "LC nº 109", "Lei Complementar 109", "Lei 109"), the law and article pair must match a retrieved passage, and only those passages appear in citations. Without a named law, only the number is checked.
+- An explicit reference to any other law or legal instrument (Constituição, CF, Decreto, Resolução, Lei or LC with another number, meaning the Constitution, decrees, resolutions or other laws) rejects the answer, because the corpus contains only LC 108/2001 and LC 109/2001. An answer without any citation is also treated as unsupported because it cannot be verified.
+- If the model is unavailable, the API returns `grounded: false` instead of an error, allowing the n8n flow to forward the question to a person.
+- JSONL auditing records the question, retrieved articles and `grounded`. Interpretation and official answers remain with the responsible team; this tool only locates the text.
+- Retrieval evaluation in tests: 8 questions, with the expected article (extracted from text in `data/`) among the top 3 results.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Stack: Python 3.12, FastAPI, Uvicorn, HTTPX, Pydantic v2, pytest e uv.
+Stack: Python 3.12, FastAPI, Uvicorn, HTTPX, Pydantic v2, pytest and uv.
 
 ```bash
 uv sync
 cp .env.example .env
-# Exporte as variáveis desejadas; o padrão usa Ollama em localhost:11434.
-uv run python scripts/fetch_corpus.py   # opcional: atualiza data/ a partir do Planalto
-uv run rag-normativos index --embeddings   # recomendado (bge-m3); sem flag usa BM25
+# Export the desired variables; the default uses Ollama at localhost:11434.
+uv run python scripts/fetch_corpus.py   # optional: refreshes data/ from Planalto
+uv run rag-normativos index --embeddings   # recommended (bge-m3); without the flag, uses BM25
 uv run rag-normativos ask "Qual o mandato dos membros do conselho deliberativo?"
 uv run uvicorn rag_normativos.api:app
 ```
 
-Exemplo de chamada:
+Example request:
 ```bash
 curl -X POST localhost:8000/ask -H 'content-type: application/json' \
   -d '{"question": "Qual o mandato dos membros do conselho deliberativo?"}'
 ```
-A resposta tem `answer`, `citations` (`norma`, `artigo`, `trecho`) e `grounded`.
+The response contains `answer`, `citations` (`norma`, `artigo`, `trecho`) and `grounded`.
 
-O fluxo `n8n/workflow.json` é um export para importar no n8n: Webhook (POST) chama `/ask`, um IF testa `grounded` e dois nós Respond to Webhook devolvem a resposta ou o aviso de encaminhamento. Ajuste a URL do nó HTTP Request ao endereço da API.
+The `n8n/workflow.json` flow is an export to import into n8n: a Webhook (POST) calls `/ask`, an IF checks `grounded`, and two Respond to Webhook nodes return the answer or forwarding notice. Adjust the HTTP Request node URL to the API address.
 
-Testes:
+Tests:
 ```bash
 uv run pytest -q
 ```
-Os testes usam o corpus local, LLM fictício e transporte HTTP simulado, sem rede. O fetch do corpus não roda nos testes.
+Tests use the local corpus, a mock LLM and a simulated HTTP transport, with no network access. Corpus fetching does not run during tests.
 
-Variáveis em `.env.example`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (opcional no Ollama), `EMBED_MODEL`, `MIN_SCORE` e `AUDIT_LOG`.
+Variables in `.env.example`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (optional with Ollama), `EMBED_MODEL`, `MIN_SCORE` and `AUDIT_LOG`.
 </details>

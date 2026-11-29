@@ -1,57 +1,59 @@
-# Qualificação de leads
-> Coleta informações iniciais para um escritório fictício e entrega um resumo para revisão jurídica.
+# Lead Qualification
 
-**O que este projeto prova**
-- Extrai informações de mensagens livres e completa a coleta com perguntas fixas.
-- Filtra padrões de resposta inadequados e oferece encaminhamento seguro.
-- Entrega dados estruturados para avaliação por advogado.
+**English** | [Português](README.pt-BR.md)
+> Collects initial information for a fictitious law firm and provides a summary for legal review.
 
-## Demonstração
-![Conversa de qualificação](docs/conversa.png)
+**What this project demonstrates**
+- Extracts information from free-form messages and completes intake with fixed questions.
+- Filters inappropriate response patterns and offers a safe handoff.
+- Provides structured data for review by a lawyer.
 
-A triagem extrai vários dados de uma mensagem e sinaliza uma dúvida jurídica.
+## Demo
+![Qualification conversation](docs/conversa.png)
 
-![Resumo estruturado para advogado](docs/handoff.svg)
+The intake extracts multiple fields from one message and flags a legal question.
 
-O resumo reúne os dados coletados para revisão humana.
+![Structured summary for a lawyer](docs/handoff.en.svg)
 
-## Como funciona
+The summary brings together the collected information for human review.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Formulário ou mensagem] --> B[n8n ilustrativo]
-    B --> C[API de qualificação]
-    C --> D[Provedor de LLM]
-    D --> E[Validação e pergunta fixa]
-    E --> F[Resumo para advogado]
-    F --> G[Helpdesk e notificação]
+    A[Form or message] --> B[Illustrative n8n flow]
+    B --> C[Qualification API]
+    C --> D[LLM provider]
+    D --> E[Validation and fixed question]
+    E --> F[Summary for lawyer]
+    F --> G[Helpdesk and notification]
 ```
-- A API reconstrói a conversa a partir do histórico fornecido pelo integrador.
-- O modelo extrai campos em JSON; a pergunta exibida é fixa e dúvidas jurídicas recebem encaminhamento seguro.
-- Ao completar os campos, a API retorna um resumo; o fluxo n8n é ilustrativo.
+- The API reconstructs the conversation from the history supplied by the integrator.
+- The model extracts fields as JSON; the displayed question is fixed, and legal questions receive a safe handoff.
+- Once all fields are complete, the API returns a summary; the n8n flow is illustrative.
 
-## Decisões de projeto
-- Campos obrigatórios e resumo são validados com Pydantic; o valor da dívida deve ser numérico e não negativo.
-- O filtro de expressões é uma defesa parcial, não uma garantia semântica. Perguntas fixas impedem a exposição de texto arbitrário do modelo; as decisões jurídicas permanecem com o advogado.
-- O histórico é fornecido pelo integrador; a API não persiste dados pessoais. Para cada extração, envia ao modelo apenas uma mensagem do lead e os nomes dos campos ainda ausentes, sem o restante do histórico.
+## Design decisions
+- Required fields and the summary are validated with Pydantic; the debt amount must be numeric and nonnegative.
+- The phrase filter is a partial defense, not a semantic guarantee. Fixed questions prevent exposure of arbitrary model text; legal decisions remain with the lawyer.
+- History is supplied by the integrator; the API does not persist personal data. Each extraction sends the model only one lead message and the names of missing fields, without the rest of the history.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-Stack: Python 3.12, FastAPI, Pydantic v2, HTTPX, pytest e uv.
+Stack: Python 3.12, FastAPI, Pydantic v2, HTTPX, pytest and uv.
 
 ```bash
 uv sync
 cp .env.example .env
-# Exporte as variáveis preenchidas no ambiente antes de iniciar.
+# Export the configured variables in the environment before starting.
 uv run uvicorn qualifier.api:app --reload
 ```
-Envie `POST /qualify` com `{"history": [], "message": "Ana"}`. Em cada turno seguinte, preserve no histórico a mensagem do usuário e a resposta do assistente, incluindo `field` igual ao `next_field` recebido. O resumo final é retornado em `handoff`; `needs_handoff` sinaliza dúvidas jurídicas ou saída inadequada do modelo. O exemplo n8n exige adaptação dos endereços, autenticação e persistência do histórico antes do uso.
+Send `POST /qualify` with `{"history": [], "message": "Ana"}`. On each subsequent turn, preserve the user message and assistant response in history, including `field` set to the received `next_field`. The final summary is returned in `handoff`; `needs_handoff` flags legal questions or inappropriate model output. The n8n example requires changes to addresses, authentication and history persistence before use.
 
-Testes:
+Tests:
 ```bash
 uv run pytest -q
 ```
-Os testes usam provedor fictício e não acessam a rede.
+Tests use a mock provider and do not access the network.
 
-Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` e `LLM_MODEL`.
+Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL`.
 </details>

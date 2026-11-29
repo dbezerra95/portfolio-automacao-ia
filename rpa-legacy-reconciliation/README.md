@@ -1,44 +1,46 @@
-# Conciliação de contribuições no sistema legado
-> Compara as contribuições da folha de pagamento com um sistema de previdência complementar sem API e destaca diferenças para revisão.
+# Legacy System Contribution Reconciliation
 
-**O que este projeto prova**
-- Automação de navegação e exportação em um sistema sem API.
-- Retentativas, evidência de falha e auditoria da execução.
-- Conciliação de valores e registros ausentes em planilha.
+**English** | [Português](README.pt-BR.md)
+> Compares payroll contributions with a supplementary pension system that has no API and highlights differences for review.
 
-## Demonstração
-![Tela do sistema legado fictício](docs/sistema.png)
-Tela paginada de contribuições com nomes mascarados e dados fictícios.
+**What this project demonstrates**
+- Automated navigation and export from a system without an API.
+- Retries, failure evidence and execution auditing.
+- Reconciliation of amounts and missing records in a spreadsheet.
 
-![Resumo da conciliação fictícia](docs/conciliacao.svg)
-Exemplo de resultados e diferenças que precisam de revisão.
+## Demo
+![Fictitious legacy system screen](docs/sistema.png)
+A paginated contributions screen with masked names and fictitious data.
 
-## Como funciona
+![Fictitious reconciliation summary](docs/conciliacao.en.svg)
+Sample results and differences requiring review.
+
+## How it works
 ```mermaid
 flowchart LR
-    A[Entrar no sistema] --> B[Consultar competência]
-    B --> C[Exportar CSV]
-    C --> D[Comparar com folha]
-    D --> E[Revisar relatório]
+    A[Log in to system] --> B[Query contribution month]
+    B --> C[Export CSV]
+    C --> D[Compare with payroll]
+    D --> E[Review report]
 ```
-- O robô acessa a tela e baixa todas as contribuições da competência em CSV.
-- A comparação usa participante e competência, com tolerância configurável para valores.
-- O relatório XLSX mostra os registros conciliados, ausentes e divergentes; o terminal apresenta um resumo.
-- Todas as informações incluídas são fictícias.
+- The bot opens the screen and downloads all contributions for the month as CSV.
+- Comparison uses participant and contribution month, with configurable tolerance for amounts.
+- The XLSX report shows matched, missing and mismatched records; the terminal displays a summary.
+- All included information is fictitious.
 
-## Decisões de projeto
-- Uma pessoa revisa as divergências antes de decidir qualquer correção.
-- O robô apenas lê e exporta dados: não altera o sistema legado.
-- Credenciais vêm do ambiente para evitar incluí-las no código ou na auditoria.
+## Design decisions
+- A person reviews differences before deciding on any correction.
+- The bot only reads and exports data; it does not modify the legacy system.
+- Credentials come from the environment to keep them out of code and audit logs.
 
 <details>
-<summary>Detalhes técnicos: stack, como rodar e testes</summary>
+<summary>Technical details: stack, setup and tests</summary>
 
-- Python, FastAPI, Playwright síncrono, openpyxl e uv.
-- Execute na pasta deste projeto: `cp .env.example .env`, `uv sync` e `uv run playwright install chromium`.
-- Rode `uv run rpa-conciliar --competencia 2026-10`. Por padrão, inicia o sistema fictício local e usa `data/folha.xlsx`.
-- Use `--url` para um sistema compatível já iniciado, `--folha` para outra planilha e `--saida` para outra pasta. A folha deve ter as colunas `participant_id`, `competencia` e `valor`.
-- A saída contém `sistema.csv`, `conciliacao.xlsx` e `audit.jsonl`; em falha de navegação, inclui `falha.png`. A captura pode conter dados da tela e deve ser protegida.
-- Configure `LEGACY_USER`, `LEGACY_PASSWORD`, `LEGACY_SECRET`, `LEGACY_DELAY_SECONDS` e `RPA_TOLERANCE` no `.env`. A demora simulada é em segundos e a tolerância é em reais.
-- Testes: `uv run pytest -q`. Os testes de navegador são marcados `e2e` e são ignorados quando o Chromium não está instalado.
+- Python, FastAPI, synchronous Playwright, openpyxl and uv.
+- Run from this project directory: `cp .env.example .env`, `uv sync` and `uv run playwright install chromium`.
+- Run `uv run rpa-conciliar --competencia 2026-10`. By default, it starts the local fictitious system and uses `data/folha.xlsx`.
+- Use `--url` for a compatible system already running, `--folha` for another spreadsheet and `--saida` for another output directory. The payroll spreadsheet must have the columns `participant_id`, `competencia` and `valor`.
+- Output includes `sistema.csv`, `conciliacao.xlsx` and `audit.jsonl`; navigation failures also produce `falha.png`. The screenshot may contain screen data and must be protected.
+- Set `LEGACY_USER`, `LEGACY_PASSWORD`, `LEGACY_SECRET`, `LEGACY_DELAY_SECONDS` and `RPA_TOLERANCE` in `.env`. The simulated delay is in seconds and the tolerance is in Brazilian reais.
+- Tests: `uv run pytest -q`. Browser tests are marked `e2e` and skipped when Chromium is not installed.
 </details>
