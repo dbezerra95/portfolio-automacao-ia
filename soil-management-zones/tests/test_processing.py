@@ -62,3 +62,26 @@ def test_track_exclusions_and_largest_patch_sampling():
         sizes = np.bincount(components.ravel())
         sizes[0] = 0
         assert sizes[components[row, col]] == sizes.max()
+
+
+def test_noise_only_field_is_one_zone():
+    rng = np.random.default_rng(0)
+    index = 1 + rng.normal(0, 0.01, (40, 40))
+    zones = classify(index, np.ones(index.shape, bool))
+    assert np.unique(zones).tolist() == [1]
+
+
+def test_close_zones_are_merged_demo_like():
+    rng = np.random.default_rng(1)
+    index = np.tile(np.repeat([0.911, 0.987, 1.002], 15), (30, 1)) + rng.normal(0, 0.005, (30, 45))
+    zones = classify(index, np.ones(index.shape, bool))
+    assert np.unique(zones).tolist() == [1, 2]
+    assert zones[15, 5] == 1
+    assert zones[15, 20] == zones[15, 35] == 2
+
+
+def test_negative_min_delta_rejected():
+    import pytest
+
+    with pytest.raises(ValueError):
+        classify(np.ones((5, 5)), np.ones((5, 5), bool), min_delta=-1)
