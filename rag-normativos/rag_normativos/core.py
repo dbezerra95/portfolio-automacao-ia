@@ -59,6 +59,19 @@ class Provider(Protocol):
     def reply(self, system: str, user: str) -> str: ...
 
 
+class DemoProvider:
+    def reply(self, system: str, user: str) -> str:
+        context = user.removeprefix("Trechos:\n").split("\n\nPergunta: ", 1)[0]
+        label, text = context.split("\n", 1)
+        norma, artigo = label.strip("[]").split(", ")
+        text = ARTICLE.sub("", text.split("\n\n", 1)[0]).strip()
+        reference = CITATION.search(text)
+        if reference:
+            text = text[:reference.start()].rstrip() + "…"
+        sentence = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+        return f"[Modo demonstração, sem IA generativa] Segundo o {artigo} da {norma}: {sentence}"
+
+
 class OpenAICompatible:
     def reply(self, system: str, user: str) -> str:
         key = os.environ.get("LLM_API_KEY")
@@ -190,7 +203,9 @@ def build_index(data_dir: Path, embeddings: bool = False) -> Index:
 
 
 def load_index() -> Index:
-    """Load the saved index, or build a BM25 one from the corpus when `index` has not been run."""
+    """Build BM25 in demo mode; otherwise prefer the saved index when available."""
+    if os.environ.get("LLM_ENABLED", "false").lower() != "true":
+        return build_index(Path(os.environ.get("DATA_DIR", "data")))
     path = Path(os.environ.get("INDEX_PATH", "index/chunks.json"))
     return Index.load(path) if path.exists() else Index(load_corpus(Path(os.environ.get("DATA_DIR", "data"))))
 
@@ -198,10 +213,11 @@ def load_index() -> Index:
 def ask(question: str, index: Index, provider: Provider) -> Answer:
     """Answer with the settings from the environment (MIN_SCORE, AUDIT_LOG) and the index's retriever."""
     min_score = os.environ.get("MIN_SCORE")
+    audit_log = os.environ.get("AUDIT_LOG", "logs/audit.jsonl")
     return answer(
         question, index, provider, float(min_score) if min_score else None,
         embed=embed_texts if index.vectors else None,
-        audit_path=Path(os.environ.get("AUDIT_LOG", "logs/audit.jsonl")),
+        audit_path=Path(audit_log) if audit_log else None,
     )
 
 

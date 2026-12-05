@@ -17,7 +17,7 @@ class Lead(BaseModel):
 
 class Message(BaseModel):
     role: Literal["user", "assistant"]
-    content: str
+    content: str = Field(max_length=1000)
     field: str | None = None
 
 

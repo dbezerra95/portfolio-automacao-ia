@@ -75,5 +75,5 @@ def test_model_output_guard():
 
 def test_endpoint(monkeypatch):
     monkeypatch.setattr("qualifier.api.OpenAIProvider", FakeProvider)
-    response = TestClient(app).post("/qualify", json={"message": "Ana"})
+    response = TestClient(app).post("/qualify", json={"message": "Ana Souza"})
     assert response.status_code == 200 and response.json()["next_field"] == "company"
