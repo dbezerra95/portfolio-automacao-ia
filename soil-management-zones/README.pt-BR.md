@@ -11,7 +11,7 @@
 ## Demonstração
 ![Quadros do reel da série Olho na Lavoura no Instagram](docs/reel-instagram.jpg)
 
-O mesmo método em produção, contado na série *Olho na Lavoura* do Instagram [@dbctech.br](https://www.instagram.com/dbctech.br/): zonas por pivô a partir de quatro safras e, nos talhões uniformes, um único ponto de coleta, sem zona inventada.
+O mesmo método, contado na série *Olho na Lavoura* do Instagram [@dbctech.br](https://www.instagram.com/dbctech.br/): zonas por pivô a partir de quatro safras e, nos talhões uniformes, um único ponto de coleta, sem zona inventada.
 
 ![Zonas de manejo sobre imagem em cor real](docs/zonas.png)
 Zonas ordenadas do menor para o maior NDVI relativo; cada Zn marca um ponto de coleta sugerido e a legenda mostra a porcentagem da área mapeada. Neste pivô de demonstração (Cristalina/GO, janela da soja, safras 2024 a 2026) nenhuma zona difere da vizinha em 0,05 ou mais de NDVI relativo, então o resultado é uma zona e uma amostra composta.

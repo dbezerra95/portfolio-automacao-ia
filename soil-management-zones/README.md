@@ -11,7 +11,7 @@
 ## Demo
 ![Frames from the Olho na Lavoura Instagram reel](docs/reel-instagram.jpg)
 
-The same method in production, presented in the Instagram series *Olho na Lavoura* [@dbctech.br](https://www.instagram.com/dbctech.br/): zones for each center-pivot field based on four growing seasons and, in uniform fields, a single sampling point without inventing zones.
+The same method, presented in the Instagram series *Olho na Lavoura* [@dbctech.br](https://www.instagram.com/dbctech.br/): zones for each center-pivot field based on four growing seasons and, in uniform fields, a single sampling point without inventing zones.
 
 ![Management zones over a true-color image](docs/zonas.png)
 Zones are ordered from lowest to highest relative NDVI (Normalized Difference Vegetation Index); each Zn marks a suggested sampling point, and the legend shows the percentage of the mapped area. In this demo pivot (Cristalina/GO, soybean window, 2024-2026 seasons) no pair of zones differs by 0.05 or more in relative NDVI, so the output is one zone and one composite sample.
