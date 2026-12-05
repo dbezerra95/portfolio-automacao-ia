@@ -1,0 +1,27 @@
+services:
+  rag-normativos:
+    build: .
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8101:8000"
+    environment:
+      LLM_ENABLED: "false"
+      TRUSTED_PROXY: "1"
+      RATE_PER_MIN: "20"
+      DAILY_CAP: "500"
+      MAX_BODY_BYTES: "8192"
+      REQUEST_TIMEOUT_S: "20"
+      AUDIT_LOG: ""
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

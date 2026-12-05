@@ -6,7 +6,7 @@
 **O que este projeto prova**
 - Recuperação por artigo sobre texto oficial baixado do planalto.gov.br, com metadados de norma e artigo.
 - Guardrails verificáveis: recusa sem chamar o LLM quando a busca não acha nada relevante e invalida respostas que citam artigo que não foi recuperado.
-- Execução local por padrão (Ollama), com API FastAPI e um fluxo n8n que encaminha para a área responsável o que não tem base.
+- Modo demonstração offline por padrão, com Ollama local opcional, com API FastAPI e um fluxo n8n que encaminha para a área responsável o que não tem base.
 
 ## Demonstração
 Perguntas reais com Ollama local (`qwen2.5:7b` para a resposta, `bge-m3` para os embeddings), em 17/11/2026:
@@ -39,7 +39,7 @@ O mesmo fluxo pelo n8n (importado e testado no n8n 2.48.4), via `POST /webhook/p
 {"status": "forwarded", "answer": "Sua pergunta foi encaminhada para a área responsável."}
 ```
 
-Cada chamada grava uma linha no log de auditoria:
+Com a auditoria habilitada, cada chamada grava uma linha no log:
 
 ```json
 {"question": "Qual a capital da França?", "retrieved": [], "grounded": false}
@@ -81,6 +81,27 @@ flowchart LR
 - Auditoria em JSONL com pergunta, artigos recuperados e `grounded`. Interpretação e resposta oficial ficam com a área responsável; esta ferramenta só localiza o texto.
 - Avaliação de recuperação em teste: 8 perguntas, com o artigo esperado (extraído do texto em `data/`) entre os 3 primeiros resultados.
 
+## Rodar com Docker (modo demonstração)
+
+```bash
+docker compose up -d --build
+```
+
+A API escuta em `http://127.0.0.1:8101` (apenas loopback). `GET /healthz` fica fora dos limites. A imagem inclui `data/` e monta um índice BM25 por processo, ignorando vetores salvos no modo demonstração.
+
+`LLM_ENABLED=false` é o padrão: respostas determinísticas extraem o primeiro artigo recuperado, com aviso de demonstração e citações verificadas, sem chamadas a LLM ou embeddings. Perguntas fora do corpus mantêm a recusa existente. As respostas incluem `X-Demo-Mode: 1`. Defina `LLM_ENABLED=true` e configure as variáveis do provider existente para habilitar chamadas ao modelo; o compose não contém segredos.
+
+O compose define `AUDIT_LOG: ""` para não registrar perguntas de visitantes e executa um worker sem privilégios de root, com filesystem somente leitura. Os limites ficam em memória e reiniciam com o processo:
+
+| Variável | Padrão | Significado |
+| --- | --- | --- |
+| `RATE_PER_MIN` | `20` | Requisições por IP em janela deslizante de 60 segundos (429 com `Retry-After`) |
+| `DAILY_CAP` | `500` | Requisições globais por dia civil em America/Sao_Paulo (503) |
+| `MAX_BODY_BYTES` | `8192` | Tamanho máximo do corpo da requisição (413) |
+| `REQUEST_TIMEOUT_S` | `20` | Timeout de resposta em segundos (504) |
+
+As perguntas devem ter de 3 a 500 caracteres (422 caso contrário). `TRUSTED_PROXY=1` no compose usa o último valor de `X-Forwarded-For` acrescentado pelo proxy local (Caddy); sem essa configuração, vale apenas o IP do socket. O tratamento automático de headers de proxy do Uvicorn fica desativado na imagem para manter essa regra sob controle da app.
+
 <details>
 <summary>Detalhes técnicos: stack, como rodar e testes</summary>
 
@@ -89,7 +110,8 @@ Stack: Python 3.12, FastAPI, Uvicorn, HTTPX, Pydantic v2, pytest e uv.
 ```bash
 uv sync
 cp .env.example .env
-# Exporte as variáveis desejadas; o padrão usa Ollama em localhost:11434.
+# Exporte as variáveis desejadas; chamadas ao modelo exigem LLM_ENABLED=true.
+export LLM_ENABLED=true  # opcional: usa Ollama em localhost:11434
 uv run python scripts/fetch_corpus.py   # opcional: atualiza data/ a partir do Planalto
 uv run rag-normativos index --embeddings   # recomendado (bge-m3); sem flag usa BM25
 uv run rag-normativos ask "Qual o mandato dos membros do conselho deliberativo?"
@@ -111,5 +133,5 @@ uv run pytest -q
 ```
 Os testes usam o corpus local, LLM fictício e transporte HTTP simulado, sem rede. O fetch do corpus não roda nos testes.
 
-Variáveis em `.env.example`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (opcional no Ollama), `EMBED_MODEL`, `MIN_SCORE` e `AUDIT_LOG`.
+Variáveis em `.env.example`: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (opcional no Ollama), `EMBED_MODEL`, `MIN_SCORE` e `AUDIT_LOG`.
 </details>

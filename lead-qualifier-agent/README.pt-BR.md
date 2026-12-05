@@ -57,3 +57,32 @@ Os testes usam provedor fictício e não acessam a rede.
 
 Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` e `LLM_MODEL`.
 </details>
+
+## Rodar com Docker (modo demo)
+
+```bash
+docker compose up -d --build
+```
+
+A API fica em `http://127.0.0.1:8102`; consulte `GET /healthz` para verificar o estado.
+`LLM_ENABLED` tem padrão `false`: nenhuma chamada a LLM ou embeddings é feita,
+nenhuma chave é necessária e as respostas incluem `X-Demo-Mode: 1`. A demo
+extrai por regras apenas o primeiro campo ausente por mensagem (nome, empresa,
+valor da dívida em formato brasileiro, situação e canal de contato). Envie uma
+resposta por turno e preserve o histórico. Apenas `LLM_ENABLED=true` seleciona
+o provider OpenAI-compatível, que exige `LLM_API_KEY` e aceita `LLM_BASE_URL` /
+`LLM_MODEL` opcionais no ambiente.
+
+Configure os limites no `compose.yaml`: `RATE_PER_MIN=20` por IP em 60 segundos,
+`DAILY_CAP=500` global por dia civil em America/Sao_Paulo,
+`MAX_BODY_BYTES=32768` e `REQUEST_TIMEOUT_S=20`. Mensagens aceitam 1–1000 caracteres;
+o histórico aceita até 20 mensagens, com conteúdo de até 1000 caracteres cada.
+`GET /healthz` fica fora dos limites. Os contadores ficam em memória, reiniciam
+com o processo e exigem um único worker. O timeout retorna 504; uma operação
+síncrona já iniciada pode continuar na thread até terminar.
+
+O container usa usuário não-root e filesystem somente leitura. A porta fica
+restrita ao loopback; coloque Caddy à frente para acesso público. O compose define
+`TRUSTED_PROXY=1` para usar o último valor de `X-Forwarded-For` acrescentado pelo
+proxy local. Sem essa flag, a app usa o IP do socket; a interpretação automática
+de proxy headers pelo Uvicorn está desligada no container.
