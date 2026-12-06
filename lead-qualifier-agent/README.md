@@ -57,3 +57,31 @@ Tests use a mock provider and do not access the network.
 
 Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL`.
 </details>
+
+## Run with Docker (demo mode)
+
+```bash
+docker compose up -d --build
+```
+
+The API is available at `http://127.0.0.1:8102`; check `GET /healthz` for status.
+`LLM_ENABLED` defaults to `false`: no LLM or embedding requests are made, no key is
+required, and responses include `X-Demo-Mode: 1`. The deterministic demo extracts
+only the first missing field per message (name, company, Brazilian debt amount,
+situation, contact channel). Send one answer per turn and preserve history.
+Only `LLM_ENABLED=true` selects the OpenAI-compatible provider, which requires
+`LLM_API_KEY` and optionally `LLM_BASE_URL` / `LLM_MODEL` in the environment.
+
+Limits are configured in `compose.yaml`: `RATE_PER_MIN=20` per IP over 60 seconds,
+`DAILY_CAP=500` globally per calendar day in America/Sao_Paulo,
+`MAX_BODY_BYTES=32768`, and `REQUEST_TIMEOUT_S=20`. Messages accept 1–1000 characters;
+history accepts at most 20 messages, each with content up to 1000 characters.
+`GET /healthz` is exempt. Counters are in memory, reset on restart, and require
+one worker. The timeout returns 504; an already running synchronous operation
+can continue in its thread until it finishes.
+
+The container runs as a non-root user with a read-only filesystem. The port binds
+only to loopback; place Caddy in front for public access. Compose sets
+`TRUSTED_PROXY=1` to use the last `X-Forwarded-For` value appended by the local
+proxy. Without this flag, the app uses the socket IP; Uvicorn automatic proxy
+header processing is disabled in the container.

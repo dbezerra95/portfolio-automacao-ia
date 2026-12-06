@@ -55,8 +55,28 @@ def clean_patches(zones: np.ndarray, min_pixels: int) -> np.ndarray:
     return result
 
 
-def classify(index: np.ndarray, field: np.ndarray, k: int = 3, min_pixels: int = 25) -> np.ndarray:
-    """K-means determinístico, com zona 1 representando o menor NDVI relativo."""
+def merge_close_zones(zones: np.ndarray, index: np.ndarray, min_delta: float) -> np.ndarray:
+    """Funde zonas adjacentes (em ordem de média) cuja diferença de média é menor que min_delta."""
+    result = zones.copy()
+    while True:
+        labels = sorted(np.unique(result[result > 0]), key=lambda z: float(np.mean(index[result == z])))
+        if len(labels) < 2:
+            return result
+        means = [float(np.mean(index[result == z])) for z in labels]
+        gaps = np.diff(means)
+        closest = int(gaps.argmin())
+        if gaps[closest] >= min_delta:
+            return result
+        result[result == labels[closest + 1]] = labels[closest]
+
+
+def classify(index: np.ndarray, field: np.ndarray, k: int = 3, min_pixels: int = 25, min_delta: float = 0.05) -> np.ndarray:
+    """K-means determinístico, com zona 1 representando o menor NDVI relativo.
+
+    Zonas adjacentes com média de NDVI relativo mais próxima que min_delta são fundidas.
+    """
+    if min_delta < 0:
+        raise ValueError("min_delta deve ser não negativo")
     valid = field & np.isfinite(index)
     # A mediana local elimina linhas de um pixel sem misturar pixels excluídos.
     padded = np.pad(np.where(valid, index, np.nan), 1, constant_values=np.nan)
@@ -68,7 +88,7 @@ def classify(index: np.ndarray, field: np.ndarray, k: int = 3, min_pixels: int =
     if not values.size or k < 1:
         raise ValueError("Sem pixels válidos ou número de zonas inválido")
     zones = np.zeros(field.shape, dtype=np.int16)
-    if np.ptp(values) < 1e-6:
+    if np.ptp(values) < 1e-6 or np.percentile(values, 95) - np.percentile(values, 5) < min_delta:
         zones[valid] = 1
         return zones
     n = min(k, np.unique(values).size)
@@ -78,6 +98,7 @@ def classify(index: np.ndarray, field: np.ndarray, k: int = 3, min_pixels: int =
     ranks[order] = np.arange(1, n + 1)
     zones[valid] = ranks[model.labels_]
     zones = clean_patches(zones, min_pixels)
+    zones = merge_close_zones(zones, index, min_delta)
     # Cleanup can change means; order the remaining zones by their actual values.
     labels = sorted(np.unique(zones[zones > 0]), key=lambda z: float(np.mean(index[zones == z])))
     return np.select([zones == z for z in labels], list(range(1, len(labels) + 1)), default=0).astype(np.int16)

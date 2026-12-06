@@ -2,7 +2,7 @@ import argparse
 import os
 from pathlib import Path
 
-from rag_normativos.core import Answer, OpenAICompatible, ask, build_index, load_index
+from rag_normativos.core import Answer, DemoProvider, OpenAICompatible, ask, build_index, load_index
 
 
 def render(result: Answer) -> str:
@@ -27,4 +27,5 @@ def main() -> None:
         index.save(path)
         print(f"{len(index.chunks)} artigos indexados em {path} ({index.mode})")
     else:
-        print(render(ask(args.question, load_index(), OpenAICompatible())))
+        provider = OpenAICompatible() if os.environ.get("LLM_ENABLED", "false").lower() == "true" else DemoProvider()
+        print(render(ask(args.question, load_index(), provider)))

@@ -2,7 +2,16 @@
 name = "soil-management-zones"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["numpy", "scipy", "scikit-learn", "pillow", "rasterio", "pystac-client", "planetary-computer"]
+dependencies = [
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "pillow",
+    "rasterio",
+    "pystac-client",
+    "planetary-computer",
+    "shapely>=2.2.0",
+]
 
 [project.scripts]
 soil-zones = "soil_zones.cli:main"

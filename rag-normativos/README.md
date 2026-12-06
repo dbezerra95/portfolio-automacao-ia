@@ -6,7 +6,7 @@
 **What this project demonstrates**
 - Article-level retrieval over official text downloaded from planalto.gov.br, with law and article metadata.
 - Verifiable guardrails: declines without calling the LLM when retrieval finds nothing relevant, and rejects answers citing articles that were not retrieved.
-- Local execution by default (Ollama), with a FastAPI API and an n8n flow that forwards unsupported questions to the responsible team.
+- Offline demo mode by default, optional local Ollama, with a FastAPI API and an n8n flow that forwards unsupported questions to the responsible team.
 
 ## Demo
 Real questions with local Ollama (`qwen2.5:7b` for answers, `bge-m3` for embeddings), on November 17, 2026. Questions and model answer summaries remain in Portuguese:
@@ -39,7 +39,7 @@ The same flow through n8n (imported and tested in n8n 2.48.4), via `POST /webhoo
 {"status": "forwarded", "answer": "Sua pergunta foi encaminhada para a área responsável."}
 ```
 
-Each call writes one line to the audit log:
+When auditing is enabled, each call writes one line to the audit log:
 
 ```json
 {"question": "Qual a capital da França?", "retrieved": [], "grounded": false}
@@ -81,6 +81,27 @@ flowchart LR
 - JSONL auditing records the question, retrieved articles and `grounded`. Interpretation and official answers remain with the responsible team; this tool only locates the text.
 - Retrieval evaluation in tests: 8 questions, with the expected article (extracted from text in `data/`) among the top 3 results.
 
+## Run with Docker (demo mode)
+
+```bash
+docker compose up -d --build
+```
+
+The API listens at `http://127.0.0.1:8101` (loopback only). `GET /healthz` is exempt from limits. The image includes `data/` and builds one BM25 index per process, ignoring saved vectors in demo mode.
+
+`LLM_ENABLED=false` is the default: deterministic answers extract the first retrieved article, with a demo label and verified citations, without LLM or embedding calls. Out-of-corpus questions keep the existing refusal. Responses include `X-Demo-Mode: 1`. Set `LLM_ENABLED=true` and configure the existing provider variables to enable model calls; compose contains no secrets.
+
+Compose sets `AUDIT_LOG: ""` to disable visitor-question logging and runs one non-root worker with a read-only filesystem. Limits are in memory and reset on restart:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RATE_PER_MIN` | `20` | Requests per IP in a sliding 60-second window (429 with `Retry-After`) |
+| `DAILY_CAP` | `500` | Global requests per calendar day in America/Sao_Paulo (503) |
+| `MAX_BODY_BYTES` | `8192` | Maximum request body size (413) |
+| `REQUEST_TIMEOUT_S` | `20` | Response timeout in seconds (504) |
+
+Questions must contain 3–500 characters (422 otherwise). `TRUSTED_PROXY=1` in compose uses the last `X-Forwarded-For` value appended by the local proxy (Caddy); without this setting, only the socket IP is used. Uvicorn's automatic proxy-header handling is disabled in the image so the app controls this rule.
+
 <details>
 <summary>Technical details: stack, setup and tests</summary>
 
@@ -89,7 +110,8 @@ Stack: Python 3.12, FastAPI, Uvicorn, HTTPX, Pydantic v2, pytest and uv.
 ```bash
 uv sync
 cp .env.example .env
-# Export the desired variables; the default uses Ollama at localhost:11434.
+# Export the desired variables; model calls require LLM_ENABLED=true.
+export LLM_ENABLED=true  # optional: use Ollama at localhost:11434
 uv run python scripts/fetch_corpus.py   # optional: refreshes data/ from Planalto
 uv run rag-normativos index --embeddings   # recommended (bge-m3); without the flag, uses BM25
 uv run rag-normativos ask "Qual o mandato dos membros do conselho deliberativo?"
@@ -111,5 +133,5 @@ uv run pytest -q
 ```
 Tests use the local corpus, a mock LLM and a simulated HTTP transport, with no network access. Corpus fetching does not run during tests.
 
-Variables in `.env.example`: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (optional with Ollama), `EMBED_MODEL`, `MIN_SCORE` and `AUDIT_LOG`.
+Variables in `.env.example`: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (optional with Ollama), `EMBED_MODEL`, `MIN_SCORE` and `AUDIT_LOG`.
 </details>
