@@ -5,16 +5,21 @@ import { collectCoords, extractPolygonGeometry, formatNumber } from "./geo.js";
 const EMPTY_FC = { type: "FeatureCollection", features: [] };
 
 const ZONE_PALETTE_MULTI = [
-  "#e06c50", // Z1
-  "#e5b94c", // Z2
-  "#2fc0d2", // Z3
-  "#4a78c3", // Z4
-  "#aa50b4"  // Z5
+  "#e56f52", // Z1
+  "#ecc04c", // Z2
+  "#62e278", // Z3
+  "#5ca4e6", // Z4
+  "#c06ce0"  // Z5
 ];
 
+const MAP_UNIFORM_FILL = "#7ee65c";
+const MAP_OUTLINE_HI = "#dffb78";
+const MAP_PIN_FILL = "#06130b";
+const MAP_PIN_TEXT = "#f6f7f1";
+
 export function getZoneColor(zoneNumber, totalZones) {
-  if (totalZones <= 1) return "#2fc0d2";
-  if (totalZones === 2) return zoneNumber === 1 ? "#e06c50" : "#2fc0d2";
+  if (totalZones <= 1) return "#58cc5a";
+  if (totalZones === 2) return zoneNumber === 1 ? "#e56f52" : "#62e278";
   return ZONE_PALETTE_MULTI[(zoneNumber - 1) % ZONE_PALETTE_MULTI.length];
 }
 
@@ -95,8 +100,8 @@ export class DemoMap {
       type: "fill",
       source: "zones-src",
       paint: {
-        "fill-color": ["coalesce", ["get", "cor"], "#2fc0d2"],
-        "fill-opacity": ["coalesce", ["get", "opacidade"], 0.32]
+        "fill-color": ["coalesce", ["get", "cor"], MAP_UNIFORM_FILL],
+        "fill-opacity": ["coalesce", ["get", "opacidade"], 0.2]
       }
     });
 
@@ -105,8 +110,8 @@ export class DemoMap {
       type: "line",
       source: "zones-src",
       paint: {
-        "line-color": ["coalesce", ["get", "borda"], "#7fdce6"],
-        "line-width": 2.2
+        "line-color": ["coalesce", ["get", "borda"], MAP_OUTLINE_HI],
+        "line-width": 2.4
       }
     });
 
@@ -115,8 +120,8 @@ export class DemoMap {
       type: "line",
       source: "outline-src",
       paint: {
-        "line-color": ["coalesce", ["get", "borda"], "#7fdce6"],
-        "line-width": 2.5,
+        "line-color": ["coalesce", ["get", "borda"], MAP_OUTLINE_HI],
+        "line-width": 2.6,
         "line-dasharray": [2, 1.5]
       }
     });
@@ -126,8 +131,8 @@ export class DemoMap {
       type: "fill",
       source: "draw-poly-src",
       paint: {
-        "fill-color": ["coalesce", ["get", "cor"], "#2fc0d2"],
-        "fill-opacity": 0.24
+        "fill-color": ["coalesce", ["get", "cor"], MAP_UNIFORM_FILL],
+        "fill-opacity": 0.18
       }
     });
 
@@ -136,7 +141,7 @@ export class DemoMap {
       type: "line",
       source: "draw-poly-src",
       paint: {
-        "line-color": ["coalesce", ["get", "cor"], "#2fc0d2"],
+        "line-color": ["coalesce", ["get", "cor"], MAP_OUTLINE_HI],
         "line-width": 2.8,
         "line-dasharray": [3, 2]
       }
@@ -147,7 +152,7 @@ export class DemoMap {
       type: "line",
       source: "draw-line-src",
       paint: {
-        "line-color": ["coalesce", ["get", "cor"], "#2fc0d2"],
+        "line-color": ["coalesce", ["get", "cor"], MAP_OUTLINE_HI],
         "line-width": 2.4,
         "line-dasharray": [2, 2]
       }
@@ -159,8 +164,8 @@ export class DemoMap {
       source: "draw-verts-src",
       paint: {
         "circle-radius": ["coalesce", ["get", "radius"], 6],
-        "circle-color": "#071219",
-        "circle-stroke-color": ["coalesce", ["get", "cor"], "#2fc0d2"],
+        "circle-color": MAP_PIN_FILL,
+        "circle-stroke-color": ["coalesce", ["get", "cor"], MAP_OUTLINE_HI],
         "circle-stroke-width": 2.5
       }
     });
@@ -171,9 +176,9 @@ export class DemoMap {
       source: "points-src",
       paint: {
         "circle-radius": 11,
-        "circle-color": "#071219",
-        "circle-stroke-color": ["coalesce", ["get", "cor"], "#7fdce6"],
-        "circle-stroke-width": 2.2
+        "circle-color": MAP_PIN_FILL,
+        "circle-stroke-color": ["coalesce", ["get", "cor"], MAP_OUTLINE_HI],
+        "circle-stroke-width": 2.4
       }
     });
 
@@ -188,7 +193,7 @@ export class DemoMap {
         "text-allow-overlap": true
       },
       paint: {
-        "text-color": "#f7f7f1"
+        "text-color": MAP_PIN_TEXT
       }
     });
 
@@ -208,14 +213,14 @@ export class DemoMap {
       const numLabel = p.label || p.subamostra;
       const distLine =
         p.dist_borda !== undefined && p.dist_borda !== null
-          ? `<br><span style="color:#8ea3aa;">Distância da borda: ${formatNumber(p.dist_borda, 1)} m</span>`
+          ? `<br><span style="color:#96ad9d;">Distância da borda: ${formatNumber(p.dist_borda, 1)} m</span>`
           : "";
       const subLine =
         p.subamostra && String(p.subamostra) !== String(numLabel)
           ? ` (subamostra ${p.subamostra})`
           : "";
       const html = `<strong>Ponto ${numLabel} (Zona ${p.zona})${subLine}</strong><br>
-        <span class="mono" style="color:#b9c7cc;">${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</span>${distLine}`;
+        <span class="mono" style="color:#c0cfc4;">${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</span>${distLine}`;
       this.clearPopup();
       this.activePopup = new window.maplibregl.Popup({ offset: 14 })
         .setLngLat([lon, lat])
@@ -323,7 +328,7 @@ export class DemoMap {
         features: [
           {
             type: "Feature",
-            properties: { cor: "#2fc0d2", borda: "#7fdce6", opacidade: 0.14 },
+            properties: { cor: MAP_UNIFORM_FILL, borda: MAP_OUTLINE_HI, opacidade: 0.12 },
             geometry: geom
           }
         ]
@@ -342,7 +347,7 @@ export class DemoMap {
       this.map.getSource("outline-src").setData(EMPTY_FC);
       this.map.getSource("points-src").setData(EMPTY_FC);
 
-      const color = isOver ? "#ff8e84" : "#2fc0d2";
+      const color = isOver ? "#ff8e84" : MAP_OUTLINE_HI;
       this.map.getCanvas().style.cursor = this.drawMode && !isClosed ? "crosshair" : "";
 
       if (coords.length >= 3) {
@@ -380,7 +385,7 @@ export class DemoMap {
         features: coords.map((c, idx) => ({
           type: "Feature",
           properties: {
-            cor: idx === 0 && !isClosed && coords.length >= 3 ? "#7fdce6" : color,
+            cor: idx === 0 && !isClosed && coords.length >= 3 ? MAP_PIN_TEXT : color,
             radius: idx === 0 && !isClosed && coords.length >= 3 ? 7.5 : 5.5
           },
           geometry: { type: "Point", coordinates: c }
@@ -406,14 +411,14 @@ export class DemoMap {
         features: [
           {
             type: "Feature",
-            properties: { cor: "#2fc0d2", borda: "#7fdce6", opacidade: 0.18 },
+            properties: { cor: MAP_UNIFORM_FILL, borda: MAP_OUTLINE_HI, opacidade: 0.14 },
             geometry: geom
           }
         ]
       });
       this.map.getSource("outline-src").setData({
         type: "FeatureCollection",
-        features: [{ type: "Feature", properties: { borda: "#7fdce6" }, geometry: geom }]
+        features: [{ type: "Feature", properties: { borda: MAP_PIN_TEXT }, geometry: geom }]
       });
       this.fitToCoords(coords, instant);
     });
@@ -434,9 +439,9 @@ export class DemoMap {
             ...f,
             properties: {
               ...(f.properties || {}),
-              cor: col,
-              borda: zoneCount <= 1 ? "#7fdce6" : "#f7f7f1",
-              opacidade: zoneCount <= 1 ? 0.28 : 0.44
+              cor: zoneCount <= 1 ? MAP_UNIFORM_FILL : col,
+              borda: zoneCount <= 1 ? MAP_OUTLINE_HI : MAP_PIN_TEXT,
+              opacidade: zoneCount <= 1 ? 0.18 : 0.42
             }
           };
         })
@@ -447,7 +452,7 @@ export class DemoMap {
         features: (pontosFC?.features || []).map((f, idx) => {
           const z = Number(f.properties?.zona || 1);
           const sub = f.properties?.subamostra ?? idx + 1;
-          const col = zoneCount <= 1 ? "#7fdce6" : getZoneColor(z, zoneCount);
+          const col = zoneCount <= 1 ? MAP_OUTLINE_HI : getZoneColor(z, zoneCount);
           const label = zoneCount <= 1 ? String(sub) : String(idx + 1);
           return {
             ...f,

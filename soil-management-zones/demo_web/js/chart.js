@@ -42,28 +42,28 @@ export function renderNdviChartSvg(resumo) {
         const labelBelow = v < 0.998;
         const labelY = labelBelow ? Number(cy) + 17 : Number(cy) - 11;
         return `
-          <circle cx="${cx}" cy="${cy}" r="5" fill="#071219" stroke="#2fc0d2" stroke-width="2.4"/>
-          <text x="${cx}" y="${labelY}" fill="#f7f7f1" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">${formatNumber(v, 4)}</text>
-          <text x="${cx}" y="118" fill="#b9c7cc" font-family="IBM Plex Sans, sans-serif" font-size="10.5" text-anchor="middle">Safra ${years[i]}</text>`;
+          <circle cx="${cx}" cy="${cy}" r="5" fill="#06130b" stroke="#58cc5a" stroke-width="2.4"/>
+          <text x="${cx}" y="${labelY}" fill="#f6f7f1" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">${formatNumber(v, 4)}</text>
+          <text x="${cx}" y="118" fill="#c0cfc4" font-family="IBM Plex Sans, sans-serif" font-size="10.5" text-anchor="middle">Safra ${years[i]}</text>`;
       })
       .join("");
 
     return `
       <svg viewBox="0 0 380 124" width="100%" height="124" role="img" aria-label="Gráfico de NDVI relativo da Zona 1 nas safras: ${ariaParts}">
-        <rect x="${left}" y="${bandTop.toFixed(1)}" width="${width}" height="${(bandBot - bandTop).toFixed(1)}" rx="4" fill="rgba(47, 192, 210, 0.09)"/>
-        <line x1="${left}" y1="${bandTop.toFixed(1)}" x2="${right}" y2="${bandTop.toFixed(1)}" stroke="rgba(47, 192, 210, 0.25)" stroke-dasharray="3 3"/>
-        <line x1="${left}" y1="${bandBot.toFixed(1)}" x2="${right}" y2="${bandBot.toFixed(1)}" stroke="rgba(47, 192, 210, 0.25)" stroke-dasharray="3 3"/>
-        <line x1="${left}" y1="${yMid}" x2="${right}" y2="${yMid}" stroke="rgba(247, 247, 241, 0.35)" stroke-width="1"/>
+        <rect x="${left}" y="${bandTop.toFixed(1)}" width="${width}" height="${(bandBot - bandTop).toFixed(1)}" rx="4" fill="rgba(88, 204, 90, 0.11)"/>
+        <line x1="${left}" y1="${bandTop.toFixed(1)}" x2="${right}" y2="${bandTop.toFixed(1)}" stroke="rgba(88, 204, 90, 0.28)" stroke-dasharray="3 3"/>
+        <line x1="${left}" y1="${bandBot.toFixed(1)}" x2="${right}" y2="${bandBot.toFixed(1)}" stroke="rgba(88, 204, 90, 0.28)" stroke-dasharray="3 3"/>
+        <line x1="${left}" y1="${yMid}" x2="${right}" y2="${yMid}" stroke="rgba(246, 247, 241, 0.35)" stroke-width="1"/>
 
-        <text x="42" y="${(toY(1 + spanHalf) + 3).toFixed(1)}" fill="#8ea3aa" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 + spanHalf, 2)}</text>
-        <text x="42" y="${(bandTop + 4).toFixed(1)}" fill="#7fdce6" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="end">${formatNumber(1 + delta, 2)}</text>
-        <text x="42" y="${yMid + 3}" fill="#f7f7f1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" text-anchor="end">1,00</text>
-        <text x="42" y="${(bandBot + 3).toFixed(1)}" fill="#7fdce6" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="end">${formatNumber(1 - delta, 2)}</text>
-        <text x="42" y="${(toY(1 - spanHalf) + 3).toFixed(1)}" fill="#8ea3aa" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 - spanHalf, 2)}</text>
+        <text x="42" y="${(toY(1 + spanHalf) + 3).toFixed(1)}" fill="#96ad9d" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 + spanHalf, 2)}</text>
+        <text x="42" y="${(bandTop + 4).toFixed(1)}" fill="#a2f089" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="end">${formatNumber(1 + delta, 2)}</text>
+        <text x="42" y="${yMid + 3}" fill="#f6f7f1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" text-anchor="end">1,00</text>
+        <text x="42" y="${(bandBot + 3).toFixed(1)}" fill="#a2f089" font-family="JetBrains Mono, monospace" font-size="9" text-anchor="end">${formatNumber(1 - delta, 2)}</text>
+        <text x="42" y="${(toY(1 - spanHalf) + 3).toFixed(1)}" fill="#96ad9d" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 - spanHalf, 2)}</text>
 
-        <text x="${left + width / 2}" y="${(bandTop + 12).toFixed(1)}" fill="#7fdce6" font-family="IBM Plex Sans, sans-serif" font-size="9" text-anchor="middle">faixa uniforme (${formatNumber(delta, 2)})</text>
+        <text x="${left + width / 2}" y="${(bandTop + 12).toFixed(1)}" fill="#a2f089" font-family="IBM Plex Sans, sans-serif" font-size="9" text-anchor="middle">faixa uniforme (${formatNumber(delta, 2)})</text>
 
-        <polyline points="${pointsAttr}" fill="none" stroke="#2fc0d2" stroke-width="2.4"/>
+        <polyline points="${pointsAttr}" fill="none" stroke="#58cc5a" stroke-width="2.4"/>
         ${dots}
       </svg>`;
   }
@@ -98,18 +98,18 @@ export function renderNdviChartSvg(resumo) {
   const xLabels = years
     .map(
       (y, i) =>
-        `<text x="${xPositions[i].toFixed(1)}" y="119" fill="#b9c7cc" font-family="IBM Plex Sans, sans-serif" font-size="10.5" text-anchor="middle">Safra ${y}</text>`
+        `<text x="${xPositions[i].toFixed(1)}" y="119" fill="#c0cfc4" font-family="IBM Plex Sans, sans-serif" font-size="10.5" text-anchor="middle">Safra ${y}</text>`
     )
     .join("");
 
   return `
     <svg viewBox="0 0 380 124" width="100%" height="124" role="img" aria-label="Gráfico de NDVI relativo por safra comparando ${zones.length} zonas">
-      <rect x="${left}" y="${toY(1 + delta).toFixed(1)}" width="${width}" height="${(toY(1 - delta) - toY(1 + delta)).toFixed(1)}" rx="4" fill="rgba(247, 247, 241, 0.04)"/>
-      <line x1="${left}" y1="${yMid}" x2="${right}" y2="${yMid}" stroke="rgba(247, 247, 241, 0.3)" stroke-dasharray="3 3"/>
+      <rect x="${left}" y="${toY(1 + delta).toFixed(1)}" width="${width}" height="${(toY(1 - delta) - toY(1 + delta)).toFixed(1)}" rx="4" fill="rgba(246, 247, 241, 0.04)"/>
+      <line x1="${left}" y1="${yMid}" x2="${right}" y2="${yMid}" stroke="rgba(246, 247, 241, 0.3)" stroke-dasharray="3 3"/>
 
-      <text x="42" y="${(toY(1 + spanHalf) + 3).toFixed(1)}" fill="#8ea3aa" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 + spanHalf, 2)}</text>
-      <text x="42" y="${yMid + 3}" fill="#f7f7f1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" text-anchor="end">1,00</text>
-      <text x="42" y="${(toY(1 - spanHalf) + 3).toFixed(1)}" fill="#8ea3aa" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 - spanHalf, 2)}</text>
+      <text x="42" y="${(toY(1 + spanHalf) + 3).toFixed(1)}" fill="#96ad9d" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 + spanHalf, 2)}</text>
+      <text x="42" y="${yMid + 3}" fill="#f6f7f1" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" text-anchor="end">1,00</text>
+      <text x="42" y="${(toY(1 - spanHalf) + 3).toFixed(1)}" fill="#96ad9d" font-family="JetBrains Mono, monospace" font-size="9.5" text-anchor="end">${formatNumber(1 - spanHalf, 2)}</text>
 
       ${seriesMarkup}
       ${xLabels}

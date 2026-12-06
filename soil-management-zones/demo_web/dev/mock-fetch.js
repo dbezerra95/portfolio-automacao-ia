@@ -5,11 +5,11 @@ import { extractPolygonGeometry, geodesicAreaHa } from "../js/geo.js";
 
 const RESULT_FILES = {
   uniform: "./dev/fixtures/result-cristalina.json",
-  "cristalina-go": "./dev/fixtures/result-cristalina.json",
-  "2zones": "./dev/fixtures/result-2zonas.json",
-  "formosa-go": "./dev/fixtures/result-2zonas.json",
-  "3zones": "./dev/fixtures/result-3zonas.json",
-  "planaltina-df": "./dev/fixtures/result-3zonas.json"
+  cristalina: "./dev/fixtures/result-cristalina.json",
+  "2zones": "./dev/fixtures/result-brasilia.json",
+  brasilia: "./dev/fixtures/result-brasilia.json",
+  "3zones": "./dev/fixtures/result-cristalina-norte.json",
+  "cristalina-norte": "./dev/fixtures/result-cristalina-norte.json"
 };
 
 function jsonResponse(data, status = 200) {

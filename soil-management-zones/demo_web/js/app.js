@@ -785,7 +785,7 @@ async function bootstrap() {
       els.mapLegend.innerHTML = `
         <div class="map-legend-title">Camadas no mapa</div>
         <div class="legend-row">
-          <span class="legend-key"><span class="legend-swatch" style="background:rgba(47,192,210,0.55); border-color:#7fdce6;"></span>Z1 (Única · 100%)</span>
+          <span class="legend-key"><span class="legend-swatch" style="background:rgba(126,230,92,0.34); border-color:#dffb78;"></span>Z1 (Única · 100%)</span>
           <span class="mono" style="color:var(--dbc-ink-2);">${escapeHtml(formatHa(areaMapped, 2))}</span>
         </div>
         <div class="legend-row">
