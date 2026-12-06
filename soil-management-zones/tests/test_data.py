@@ -1,4 +1,5 @@
-from dataclasses import dataclass, field as dc_field
+from dataclasses import dataclass
+from dataclasses import field as dc_field
 from datetime import date, datetime
 
 import numpy as np
@@ -250,3 +251,54 @@ def test_epsg_from_proj_code():
     del item.properties["proj:epsg"]
     item.properties["proj:code"] = "EPSG:32723"
     assert data.item_epsg(item) == 32723
+
+
+# ---- raster reads on synthetic GeoTIFFs (no network) -----------------------------
+
+@pytest.fixture
+def utm_tiff(tmp_path):
+    """Synthetic 10 m band in UTM 22S around (-50.0, -20.0); value = column index + 1."""
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform as reproject_points
+
+    (x,), (y,) = reproject_points("EPSG:4326", "EPSG:32722", [-50.0], [-20.0])
+    size = 200
+    array = np.tile(np.arange(1, size + 1, dtype=np.uint16), (size, 1))
+    path = tmp_path / "band.tif"
+    profile = {"driver": "GTiff", "width": size, "height": size, "count": 3, "dtype": "uint16", "crs": "EPSG:32722",
+               "transform": from_origin(x - 1000, y + 1000, 10, 10)}
+    with rasterio.open(path, "w", **profile) as dst:
+        dst.write(np.stack([array, array * 2, array * 3]))
+    return str(path)
+
+
+def test_read_band_reprojects_to_field_grid(utm_tiff):
+    bbox = (-50.002, -20.002, -49.998, -19.998)  # ~420 m box inside the 2 km raster
+    band = data.read_band(utm_tiff, bbox, (40, 40))
+    assert band.shape == (40, 40) and band.dtype == np.uint16
+    assert (band > 0).all()
+    # Value grows eastward and is constant along each column, as in the source raster.
+    assert (np.diff(band.astype(int), axis=1) >= 0).all()
+    assert band[:, 0].max() - band[:, 0].min() <= 1
+    assert band[0, -1] - band[0, 0] == pytest.approx(42, abs=3)  # ~420 m / 10 m
+
+
+def test_read_band_outside_raster_is_nodata(utm_tiff):
+    band = data.read_band(utm_tiff, (-49.9, -19.9, -49.89, -19.89), (5, 5))
+    assert (band == 0).all()
+
+
+def test_read_rgb_channels_last(utm_tiff):
+    rgb = data.read_rgb(utm_tiff, (-50.002, -20.002, -49.998, -19.998), (10, 12))
+    assert rgb.shape == (10, 12, 3)
+    np.testing.assert_array_equal(rgb[..., 1], rgb[..., 0] * 2)
+
+
+def test_pick_scenes_skips_duplicate_dates_and_caps(fake_reads, field_mask):
+    items = [make_item(f"d{i}", f"2023-01-{10 + i // 2:02d}T1{i % 2}:00:00", cloud=i) for i in range(16)]
+    accepted = data._pick_scenes(items, BBOX, SHAPE, field_mask, 0.2)
+    days = [item.datetime.date() for item, _ in accepted]
+    assert len(accepted) == data.MAX_SCENES_PER_SEASON
+    assert len(set(days)) == len(days)
+    assert [item.id for item, _ in accepted][:2] == ["d0", "d2"]  # least cloudy first, one per day

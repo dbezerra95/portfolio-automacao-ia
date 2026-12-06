@@ -290,6 +290,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pyshp"
+version = "3.1.11"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ca/45/aad73599be35183c402d72a104c22347dc9005210556914d8f1b0b60bfb8/pyshp-3.1.11.tar.gz", hash = "sha256:0af49e3eb51479567b9ca47bcf65a914cda6bf2883807f9e38c4e73af974c164", size = 2274449, upload-time = "2026-12-01T19:02:23.165Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ab/a9/5c05f15802f9d0d15718cd92b3ac2c108ea29bf9b372c599a62989dfcac5/pyshp-3.1.11-py3-none-any.whl", hash = "sha256:0271689ce4921d076ba01973b9a2838bcdbeafb8cb329049cc394d7207bae636", size = 77211, upload-time = "2026-12-01T19:02:21.774Z" },
+]
+
+[[package]]
 name = "pystac"
 version = "1.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -771,6 +780,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pillow" },
     { name = "planetary-computer" },
+    { name = "pyshp" },
     { name = "pystac-client" },
     { name = "rasterio" },
     { name = "scikit-learn" },
@@ -788,6 +798,7 @@ requires-dist = [
     { name = "numpy" },
     { name = "pillow" },
     { name = "planetary-computer" },
+    { name = "pyshp", specifier = ">=3.1.11" },
     { name = "pystac-client" },
     { name = "rasterio" },
     { name = "scikit-learn" },
