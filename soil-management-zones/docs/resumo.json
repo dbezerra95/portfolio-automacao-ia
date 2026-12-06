@@ -3,6 +3,7 @@
   "janela_safra": "soja: 12-01 a 02-28",
   "tile_mgrs": "23KKB",
   "epsg": 32723,
+  "cultura": "soja",
   "diferenca_minima_zonas": 0.05,
   "persistencia": {
     "safras": 3,
@@ -132,5 +133,15 @@
     "distancia_borda_m": 20
   },
   "pontos_coleta": 10,
+  "parametros": {
+    "nuvem_max_talhao": 0.2,
+    "nuvem_max_cena_pct": 60,
+    "borda_talhao_m": 20,
+    "raio_centro_m": 40
+  },
+  "talhao": {
+    "nome": "Pivô Central (área de demonstração)",
+    "municipio": "Cristalina/GO"
+  },
   "aviso": "Talhão uniforme: nenhuma diferença de NDVI relativo acima de 0,05 entre zonas; recomenda-se 1 amostra composta."
 }
