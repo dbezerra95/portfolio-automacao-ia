@@ -6,7 +6,7 @@
 **O que este projeto prova**
 - Compara o talhão consigo mesmo em diferentes safras.
 - Separa áreas de menor e maior vigor relativo e sugere pontos de coleta.
-- Gera mapas, pontos geográficos e um resumo auditável das cenas utilizadas.
+- Gera mapas, camadas de pontos para amostra composta (GeoJSON, KML, shapefile) e um resumo auditável das cenas utilizadas.
 
 ## Demonstração
 ![Quadros do reel da série Olho na Lavoura no Instagram](docs/reel-instagram.jpg)
@@ -14,7 +14,7 @@
 O mesmo método, contado na série *Olho na Lavoura* do Instagram [@dbctech.br](https://www.instagram.com/dbctech.br/): zonas por pivô a partir de quatro safras e, nos talhões uniformes, um único ponto de coleta, sem zona inventada.
 
 ![Zonas de manejo sobre imagem em cor real](docs/zonas.png)
-Zonas ordenadas do menor para o maior NDVI relativo; cada Zn marca um ponto de coleta sugerido e a legenda mostra a porcentagem da área mapeada. Neste pivô de demonstração (Cristalina/GO, janela da soja, safras 2024 a 2026) nenhuma zona difere da vizinha em 0,05 ou mais de NDVI relativo, então o resultado é uma zona e uma amostra composta.
+Zonas ordenadas do menor para o maior NDVI relativo; os pontos marcam as subamostras da amostra composta de cada zona (Zn identifica a primeira) e a legenda mostra a porcentagem da área mapeada. Neste pivô de demonstração (Cristalina/GO, janela da soja, safras 2024 a 2026) nenhuma zona difere da vizinha em 0,05 ou mais de NDVI relativo, então o resultado é uma zona e uma amostra composta de 10 subamostras; o centro do pivô encontrado pelo ajuste de círculo é o disco excluído no meio.
 
 ![NDVI relativo médio](docs/ndvi_relativo.png)
 Vermelho indica valores abaixo da mediana do talhão; verde indica valores acima.
@@ -25,26 +25,33 @@ flowchart LR
     A[Polígono do talhão] --> B[Cenas Sentinel-2]
     B --> C[Pico e mediana por safra]
     C --> D[Média relativa entre safras]
-    D --> E[Zonas e pontos de coleta]
-    E --> F[Mapas e resumo]
+    D --> E[Zonas persistentes entre safras]
+    E --> G[Subamostras da amostra composta]
+    G --> F[Mapas, GeoJSON, KML, shapefile, resumo]
 ```
 - Para cada safra, usa o maior NDVI válido de cada pixel e divide pela mediana do talhão.
 - Calcula a média entre safras e agrupa os valores em zonas ordenadas. Zonas vizinhas cuja média de NDVI relativo difere menos de 0,05 (`--min-zone-delta`) são fundidas; assim, talhão uniforme resulta em uma única zona e recomendação de 1 amostra composta. O atalho de uniformidade usa a amplitude P5 a P95 do talhão; por isso uma mancha menor que cerca de 5% da área pode ser absorvida: confira o mapa de NDVI.
-- Exclui um disco de 40 m no centro do pivô e uma faixa de 20 m na borda interna. Uma mediana local reduz linhas finas e manchas menores que 2.500 m² são incorporadas às zonas vizinhas. O ponto de coleta fica no pixel mais distante da borda do maior componente de cada zona.
+- **Persistência entre safras:** duas zonas vizinhas só continuam separadas se a diferença entre elas chegar a `--min-zone-delta` em pelo menos dois terços das safras (`--min-persistence`, nunca menos de duas safras quando há duas ou mais: 2 de 2, 2 de 3, 3 de 4). Uma safra anômala isolada (granizo, seca, falha de plantio) não cria zona sozinha. O resumo traz o NDVI relativo médio de cada zona em cada safra, para auditar a decisão. Com uma safra só, a persistência não é avaliada e o resumo avisa.
+- **Centro do pivô:** estimado pelo limite do talhão com ajuste de círculo (RANSAC determinístico mais mínimos quadrados), o que funciona para pivô inteiro, meio pivô e quarto de pivô, e não só no meio da extensão do polígono. Um disco de 40 m (`--center-radius-m`) em volta dele é excluído. Se o limite não for um arco de círculo (talhão retangular, ou pivô com uma faixa anexa), nenhum centro é excluído e o resumo traz um aviso; use `--pivot-center=LON,LAT` para informar o centro ou `--pivot-center none` para desligar.
+- Exclui uma faixa de 20 m na borda interna (`--edge-buffer-m`). Uma mediana local reduz linhas finas e manchas menores que 2.500 m² são incorporadas às zonas vizinhas.
+- **Amostra composta:** cada zona recebe uma amostra composta de 10 subamostras (`--subsamples`). Os candidatos são pixels a pelo menos 20 m (`--subsample-edge-m`) de outra zona ou de área excluída, e pixels fora do intervalo P5 a P95 de NDVI relativo da zona (rastro de roda, valores atípicos) são ignorados. Os pontos saem de um k-means sobre os pixels candidatos (semeado por amostragem do ponto mais distante, então o resultado é determinístico) e caem num pixel candidato; assim cada subamostra representa uma fatia parecida da área da zona, e uma zona dividida em manchas é amostrada em todas as manchas relevantes. Zona pequena demais para a quantidade pedida recebe menos subamostras (informado por zona no resumo); só uma zona sem nenhum pixel a essa distância relaxa o limite, e cada ponto registra a distância da borda que de fato obteve. Número de subamostras e distância da borda são decisões agronômicas; os padrões são provisórios e devem ser definidos pelo agrônomo.
+- **Teto de área:** polígonos acima de 200 ha (`--max-area-ha`) são recusados antes de qualquer download, com mensagem mostrando a área do polígono.
 - As zonas indicam onde amostrar o solo; não diagnosticam a causa das diferenças. A análise laboratorial investiga essa causa.
 
 ## Decisões de projeto
 - Imagens públicas Sentinel-2 L2A do Microsoft Planetary Computer dispensam chave, mas dependem da disponibilidade do serviço.
 - A área circular aproximada em Cristalina, GO, foi escolhida apenas para demonstração; não representa um limite cadastral ou recomendação agronômica.
 - A comparação pela mediana do próprio talhão destaca diferenças internas, sem comparar diretamente culturas ou propriedades.
+- Sem validação agronômica: janelas de safra, regra de persistência, número de subamostras e distâncias de borda são padrões fundamentados, não calibrados contra laudos de solo. Verificar se as propriedades do solo variam mais entre zonas do que dentro delas exige dados de laboratório e um agrônomo.
 
 <details>
 <summary>Detalhes técnicos: stack, como rodar e testes</summary>
 
-- Python 3.12, uv, NumPy, SciPy, scikit-learn, Rasterio, Pillow, PySTAC Client e planetary-computer.
+- Python 3.12, uv, NumPy, SciPy, scikit-learn, Rasterio, Shapely, pyshp, Pillow, PySTAC Client e planetary-computer.
 - Cada safra usa uma janela por cultura (`--crop soja`: 01/12 a 28/02; `--crop milho-safrinha`: 15/03 a 31/05; padrões aproximados para o Cerrado) ou uma janela própria com `--window MM-DD/MM-DD`, nas últimas safras já encerradas. O rótulo da safra é o ano civil em que a janela termina (soja 2024 = dez/2023 a fev/2024). São escolhidas até seis cenas com menos de `--max-scene-cloud` (padrão 60%) de nuvens na cena inteira, e cenas com mais de `--max-field-cloud` (padrão 0,2) de nuvem dentro do talhão são descartadas. Todas as cenas vêm de um único tile MGRS que cobre o polígono do talhão, com ao menos duas cenas candidatas em cada safra (mosaico não suportado), e a reflectância aplica o offset BOA (-1000) a partir da baseline de processamento 04.00. Pixels classificados como vegetação ou solo exposto são utilizados. Pixels sem observação em pelo menos metade das safras ficam fora do mapa.
 - As áreas e porcentagens são aproximadas; as porcentagens usam a área mapeada como denominador. A resolução de análise é próxima de 10 m; as imagens são ampliadas para apresentação.
-- Execute `uv run soil-zones --field demo/field.geojson --seasons 3 --k 3 --out out/` para gerar os arquivos. O GeoJSON deve conter um único polígono em longitude e latitude (WGS84). As opções `--crop`, `--window`, `--max-field-cloud`, `--max-scene-cloud`, `--min-zone-delta`, `--center-radius-m`, `--edge-buffer-m` e `--min-patch-area-m2` ajustam as exclusões e a área mínima; o centro do pivô é estimado pelo centro da extensão do polígono.
-- Execute `uv run pytest -q` para rodar os testes offline. A execução real requer acesso à internet e não exige variáveis de ambiente.
+- Execute `uv run soil-zones --field demo/field.geojson --seasons 3 --k 3 --out out/` para gerar os arquivos. O GeoJSON deve conter um único polígono em longitude e latitude (WGS84). As opções `--crop`, `--window`, `--max-field-cloud`, `--max-scene-cloud`, `--min-zone-delta`, `--min-persistence`, `--pivot-center`, `--center-radius-m`, `--edge-buffer-m`, `--min-patch-area-m2`, `--subsamples`, `--subsample-edge-m` e `--max-area-ha` ajustam o método; `uv run soil-zones --help` lista todas.
+- Saídas em `--out`: `zonas.png`, `ndvi_relativo.png`, `resumo.json`, `zonas.geojson` (um MultiPolygon por zona com área e NDVI relativo médio), `pontos_coleta.geojson` (subamostras com zona, número e distância da borda em metros), `zonas_pontos.kml` (zonas e pontos num só documento, para Google Earth ou app de campo) e `shapefile.zip` (camadas `zonas` e `pontos_coleta` com `.prj` em WGS84). Todas as geometrias em longitude/latitude WGS84.
+- Execute `uv run pytest -q` para rodar os testes offline: rasters e GeoTIFFs sintéticos, catálogo STAC simulado, execução ponta a ponta do CLI com o download de satélite trocado por NDVI sintético e ida e volta de cada formato de exportação. A execução real requer acesso à internet e não exige variáveis de ambiente.
 
 </details>
