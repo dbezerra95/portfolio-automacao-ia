@@ -3,7 +3,17 @@
   "janela_safra": "soja: 12-01 a 02-28",
   "tile_mgrs": "23KKB",
   "epsg": 32723,
+  "cultura": "soja",
   "diferenca_minima_zonas": 0.05,
+  "persistencia": {
+    "safras": 3,
+    "safras_exigidas": 2
+  },
+  "centro_pivo": {
+    "lon": -47.7795,
+    "lat": -17.0327,
+    "origem": "ajuste de círculo"
+  },
   "safras": [
     {
       "ano": 2024,
@@ -101,6 +111,7 @@
   ],
   "data_cor_real": "2026-02-17",
   "resolucao_m": 9.96620707385593,
+  "area_poligono_ha": 75.38,
   "area_talhao_ha": 75.53,
   "area_mapeada_ha": 69.57,
   "zonas": [
@@ -108,9 +119,29 @@
       "zona": 1,
       "area_ha": 69.57,
       "percentual_area_mapeada": 100.0,
-      "ndvi_relativo_medio": 0.9985
+      "ndvi_relativo_medio": 0.9985,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.9996,
+        "2025": 0.9962,
+        "2026": 0.9996
+      },
+      "subamostras": 10
     }
   ],
-  "pontos_coleta": 1,
+  "amostragem": {
+    "subamostras_por_zona": 10,
+    "distancia_borda_m": 20
+  },
+  "pontos_coleta": 10,
+  "parametros": {
+    "nuvem_max_talhao": 0.2,
+    "nuvem_max_cena_pct": 60,
+    "borda_talhao_m": 20,
+    "raio_centro_m": 40
+  },
+  "talhao": {
+    "nome": "Pivô Central (área de demonstração)",
+    "municipio": "Cristalina/GO"
+  },
   "aviso": "Talhão uniforme: nenhuma diferença de NDVI relativo acima de 0,05 entre zonas; recomenda-se 1 amostra composta."
 }

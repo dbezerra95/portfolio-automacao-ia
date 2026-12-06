@@ -34,6 +34,9 @@ flowchart LR
 ## Design decisions
 - Required fields and the summary are validated with Pydantic; the debt amount must be numeric and nonnegative.
 - The phrase filter is a partial defense, not a semantic guarantee. Fixed questions prevent exposure of arbitrary model text; legal decisions remain with the lawyer.
+- Every response carries `notice`, a short text for the visitor: AI demo, fictitious data, the text is not stored.
+- Prompt injection: the lead text is untrusted. Obvious attempts (ignore/override instructions, role or `SYSTEM:` markers, prompt disclosure, delimiter tags) never reach the model and get `input_rejected: true` plus the fixed question. Other text goes inside `<lead_message>` markers (markers in the text are removed), the system prompt states it cannot change the instructions, and the model output must be a JSON object whose keys are only the missing fields; anything else is discarded whole, values are length-capped, checked for instruction text and channels are limited to WhatsApp, E-mail or Telephone.
+- No lead text is persisted: no logs, DB or files. The llm-budget store records amounts and a fixed label only; `GET /metrics` exposes in-memory aggregate counters (requests, qualified, handoffs, rejected inputs, budget refusals, provider errors). A test runs a conversation and scans every written file and log for the text.
 - History is supplied by the integrator; the API does not persist personal data. Each extraction sends the model only one lead message and the names of missing fields, without the rest of the history.
 
 <details>
@@ -55,7 +58,7 @@ uv run pytest -q
 ```
 Tests use a mock provider and do not access the network.
 
-Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` and `LLM_MODEL`.
+Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED` and the llm-budget variables (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
 </details>
 
 ## Run with Docker (demo mode)
@@ -71,6 +74,8 @@ only the first missing field per message (name, company, Brazilian debt amount,
 situation, contact channel). Send one answer per turn and preserve history.
 Only `LLM_ENABLED=true` selects the OpenAI-compatible provider, which requires
 `LLM_API_KEY` and optionally `LLM_BASE_URL` / `LLM_MODEL` in the environment.
+
+**LLM spend cap (llm-budget).** With `LLM_ENABLED=true`, every model call goes through [llm-budget](../llm-budget/README.md): the worst case is reserved before the request and the reported usage is settled after it. The cap is persistent (SQLite on the `llm-budget` volume, monthly cycle in America/Sao_Paulo) and survives restarts. If the cap would be exceeded, or the budget is unavailable (missing price, unreadable DB), the API answers 503 with a clear message and the model is not called. Scope `demo-lead`, default cap US$ 10/month (`LLM_BUDGET_USD`); the two public demos add up to US$ 25 (rag-normativos 15 + lead-qualifier-agent 10), each with its own scope and DB so one demo cannot drain the other. Prices are required: `LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`. Alerts at 50% and 80%: `LLM_BUDGET_ALERT_CMD`. The in-memory limits below only cap request volume.
 
 Limits are configured in `compose.yaml`: `RATE_PER_MIN=20` per IP over 60 seconds,
 `DAILY_CAP=500` globally per calendar day in America/Sao_Paulo,

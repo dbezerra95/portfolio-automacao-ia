@@ -1,12 +1,17 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      additional_contexts:
+        llm-budget: ../llm-budget
     restart: unless-stopped
     mem_limit: 256m
     cpus: 0.5
     read_only: true
     tmpfs: /tmp
     security_opt: [no-new-privileges:true]
+    volumes:
+      - llm-budget:/data/llm-budget
     ports:
       - "127.0.0.1:8102:8000"
     environment:
@@ -16,9 +21,14 @@ services:
       DAILY_CAP: "500"
       MAX_BODY_BYTES: "32768"
       REQUEST_TIMEOUT_S: "20"
+      LLM_BUDGET_DB: /data/llm-budget/budget.db
+      LLM_BUDGET_USD: "10"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
       interval: 30s
       timeout: 5s
       start_period: 10s
       retries: 3
+
+volumes:
+  llm-budget:
