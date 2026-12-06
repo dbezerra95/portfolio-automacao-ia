@@ -1,0 +1,8 @@
+.venv
+tests
+output
+.env*
+**/__pycache__
+.pytest_cache
+docs
+scripts

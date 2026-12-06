@@ -19,6 +19,7 @@ jobs:
           - judicial-monitor
           - spark-ai-cascade
           - rag-normativos
+          - llm-budget
     defaults:
       run:
         working-directory: ${{ matrix.project }}

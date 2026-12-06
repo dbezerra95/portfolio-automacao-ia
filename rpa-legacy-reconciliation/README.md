@@ -33,6 +33,25 @@ flowchart LR
 - The bot only reads and exports data; it does not modify the legacy system.
 - Credentials come from the environment to keep them out of code and audit logs.
 
+## Public demo
+```bash
+docker compose up -d --build
+```
+The API listens at `http://127.0.0.1:8103` (loopback only, meant to sit behind a reverse proxy). No LLM is involved and all data is fictitious.
+- `GET /healthz` returns `{"status":"ok"}` and is exempt from limits.
+- `POST /reconcile` takes `{"competencia": "2026-10"}` and optionally `"folha"`: up to 50 items `{"participant_id": "P001", "valor": "100.00"}` (value from 0 to 1,000,000, two decimals). Without `folha` it uses `data/folha.xlsx`. It runs the real Playwright robot against the fictitious system (served on 127.0.0.1 inside the container) and returns the summary, rows, robot steps and duration. Nothing is stored.
+- One robot job runs at a time inside a child process killed after `JOB_TIMEOUT_S` (504); up to `QUEUE_MAX` requests wait and the rest get 503 with `Retry-After`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RATE_PER_MIN` | `5` | Requests per IP per minute (429 with `Retry-After`) |
+| `DAILY_CAP` | `100` | Requests per day in America/Sao_Paulo (503) |
+| `MAX_BODY_BYTES` | `8192` | Maximum body size (413) |
+| `REQUEST_TIMEOUT_S` | `150` | Total request timeout (504); must exceed (1 + `QUEUE_MAX`) x `JOB_TIMEOUT_S`; the app refuses to start otherwise |
+| `JOB_TIMEOUT_S` | `45` | Robot job timeout (504) |
+| `QUEUE_MAX` | `2` | Requests waiting for the running job |
+| `TRUSTED_PROXY` | unset | `1` uses the last `X-Forwarded-For` entry as client IP |
+
 <details>
 <summary>Technical details: stack, setup and tests</summary>
 
