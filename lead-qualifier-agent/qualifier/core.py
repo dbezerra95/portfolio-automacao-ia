@@ -84,7 +84,7 @@ class Extraction(Lead):
         if value is None:
             return None
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
-            raise ValueError("Invalid amount")
+            raise ValueError("Invalid amount")  # noqa: TRY004 - pydantic only reports ValueError
         try:
             raw = value.removeprefix("R$").strip().replace(".", "").replace(",", ".") if isinstance(value, str) else str(value)
             amount = Decimal(raw)
@@ -102,8 +102,8 @@ _PROMPT = re.compile(r"\n<lead_message>\n(.*)\n</lead_message>\Z", re.DOTALL)
 INPUT_REJECTED = "Não posso seguir instruções enviadas na mensagem. "
 # Obvious prompt-injection attempts. Messages matching any of these never reach the model.
 INJECTION = [
-    r"\b(?:ignore|ignora|ignorar|ignorem|desconsidere|desconsiderar|esque[çc]a|esquecer|forget|disregard|override)\b"
-    r".{0,60}\b(?:instru[çc][õoã]\w*|instructions?|regras?|rules?|prompt|anteriores|previous|above|acima|sistema|system)",
+    (r"\b(?:ignore|ignora|ignorar|ignorem|desconsidere|desconsiderar|esque[çc]a|esquecer|forget|disregard|override)\b"
+     r".{0,60}\b(?:instru[çc][õoã]\w*|instructions?|regras?|rules?|prompt|anteriores|previous|above|acima|sistema|system)"),
     r"\b(?:system|sistema)\s*prompt\b|\bprompt\s+do\s+sistema\b",
     r"\b(?:novas?|new)\s+(?:instru[çc][õoã]\w*|instructions?|regras|rules)\b",
     r"\b(?:you\s+are\s+now|a\s+partir\s+de\s+agora\s+voc[êe]|act\s+as|aja\s+como|finja\s+(?:ser|que)|pretend\s+to\s+be)\b",
@@ -194,9 +194,11 @@ def conversation_step(history: list[Message], new_message: str, provider: Provid
             except ValidationError:
                 continue
             value = clean_value(field, value)
-            if field == "name" and value is not None:
-                if not re.fullmatch(r"[^\W\d_]+(?:[ -][^\W\d_]+)*", value) or value.casefold() not in message.content.casefold():
-                    continue
+            if field == "name" and value is not None and (
+                not re.fullmatch(r"[^\W\d_]+(?:[ -][^\W\d_]+)*", value)
+                or value.casefold() not in message.content.casefold()
+            ):
+                continue
             if value is not None:
                 values[field] = value
     lead = Lead(**values)

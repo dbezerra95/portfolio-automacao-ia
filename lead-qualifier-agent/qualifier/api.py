@@ -8,12 +8,19 @@ from datetime import datetime
 from decimal import Decimal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request as HTTPRequest
+from fastapi import FastAPI, HTTPException
+from fastapi import Request as HTTPRequest
 from llm_budget import BudgetError, BudgetExceeded, Meter, meter_from_env
 from pydantic import BaseModel, Field
 from starlette.responses import JSONResponse, PlainTextResponse
 
-from qualifier.core import INPUT_HANDOFF, Message, Result, conversation_step, prompt_parts
+from qualifier.core import (
+    INPUT_HANDOFF,
+    Message,
+    Result,
+    conversation_step,
+    prompt_parts,
+)
 from qualifier.limits import Limits, LimitsMiddleware
 
 # Every LLM call is metered in this llm-budget scope (cap per monthly cycle).
