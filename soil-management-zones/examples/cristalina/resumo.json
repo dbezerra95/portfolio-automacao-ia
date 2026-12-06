@@ -1,0 +1,147 @@
+{
+  "fonte": "Sentinel-2 L2A / Microsoft Planetary Computer",
+  "janela_safra": "soja: 12-01 a 02-28",
+  "tile_mgrs": "23KKB",
+  "epsg": 32723,
+  "cultura": "soja",
+  "diferenca_minima_zonas": 0.05,
+  "persistencia": {
+    "safras": 3,
+    "safras_exigidas": 2
+  },
+  "centro_pivo": {
+    "lon": -47.7795024,
+    "lat": -17.0329316,
+    "origem": "ajuste de círculo"
+  },
+  "safras": [
+    {
+      "ano": 2024,
+      "janela": "2023-12-01/2024-02-28",
+      "cenas": [
+        {
+          "id": "S2B_MSIL2A_20231215T132229_R038_T23KKB_20231220T003432",
+          "data": "2023-12-15",
+          "nuvem_cena_pct": 0.000766
+        },
+        {
+          "id": "S2A_MSIL2A_20231210T132231_R038_T23KKB_20241113T052416",
+          "data": "2023-12-10",
+          "nuvem_cena_pct": 0.075925
+        },
+        {
+          "id": "S2A_MSIL2A_20240228T132231_R038_T23KKB_20240228T172959",
+          "data": "2024-02-28",
+          "nuvem_cena_pct": 9.575064
+        },
+        {
+          "id": "S2B_MSIL2A_20240213T132239_R038_T23KKB_20240213T162329",
+          "data": "2024-02-13",
+          "nuvem_cena_pct": 12.657483
+        },
+        {
+          "id": "S2A_MSIL2A_20240119T132221_R038_T23KKB_20240119T181958",
+          "data": "2024-01-19",
+          "nuvem_cena_pct": 28.2408
+        }
+      ]
+    },
+    {
+      "ano": 2025,
+      "janela": "2024-12-01/2025-02-28",
+      "cenas": [
+        {
+          "id": "S2B_MSIL2A_20241219T132229_R038_T23KKB_20241219T183836",
+          "data": "2024-12-19",
+          "nuvem_cena_pct": 8.703548
+        },
+        {
+          "id": "S2B_MSIL2A_20250227T132239_R038_T23KKB_20250227T182817",
+          "data": "2025-02-27",
+          "nuvem_cena_pct": 12.724486
+        },
+        {
+          "id": "S2C_MSIL2A_20250222T132301_R038_T23KKB_20250222T162011",
+          "data": "2025-02-22",
+          "nuvem_cena_pct": 16.215862
+        },
+        {
+          "id": "S2B_MSIL2A_20241209T132239_R038_T23KKB_20241209T165339",
+          "data": "2024-12-09",
+          "nuvem_cena_pct": 23.037449
+        },
+        {
+          "id": "S2B_MSIL2A_20250217T132239_R038_T23KKB_20250217T150809",
+          "data": "2025-02-17",
+          "nuvem_cena_pct": 27.558485
+        },
+        {
+          "id": "S2A_MSIL2A_20241214T132231_R038_T23KKB_20241214T165154",
+          "data": "2024-12-14",
+          "nuvem_cena_pct": 47.83172
+        }
+      ]
+    },
+    {
+      "ano": 2026,
+      "janela": "2025-12-01/2026-02-28",
+      "cenas": [
+        {
+          "id": "S2C_MSIL2A_20260217T132231_R038_T23KKB_20260217T161115",
+          "data": "2026-02-17",
+          "nuvem_cena_pct": 1.468263
+        },
+        {
+          "id": "S2C_MSIL2A_20251229T132241_R038_T23KKB_20251229T152109",
+          "data": "2025-12-29",
+          "nuvem_cena_pct": 7.942933
+        },
+        {
+          "id": "S2B_MSIL2A_20251224T132229_R038_T23KKB_20251224T164838",
+          "data": "2025-12-24",
+          "nuvem_cena_pct": 9.933355
+        },
+        {
+          "id": "S2A_MSIL2A_20260110T132251_R038_T23KKB_20260110T191208",
+          "data": "2026-01-10",
+          "nuvem_cena_pct": 57.330549
+        }
+      ]
+    }
+  ],
+  "data_cor_real": "2026-02-17",
+  "resolucao_m": 9.948114879387965,
+  "area_poligono_ha": 92.56,
+  "area_talhao_ha": 92.56,
+  "area_mapeada_ha": 86.02,
+  "zonas": [
+    {
+      "zona": 1,
+      "area_ha": 86.02,
+      "percentual_area_mapeada": 100.0,
+      "ndvi_relativo_medio": 0.9973,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.9988,
+        "2025": 0.9936,
+        "2026": 0.9995
+      },
+      "subamostras": 10
+    }
+  ],
+  "amostragem": {
+    "subamostras_por_zona": 10,
+    "distancia_borda_m": 20
+  },
+  "pontos_coleta": 10,
+  "parametros": {
+    "nuvem_max_talhao": 0.2,
+    "nuvem_max_cena_pct": 60,
+    "borda_talhao_m": 20,
+    "raio_centro_m": 40
+  },
+  "talhao": {
+    "nome": "Pivô central (exemplo real)",
+    "municipio": "Cristalina/GO"
+  },
+  "aviso": "Talhão uniforme: nenhuma diferença de NDVI relativo acima de 0,05 entre zonas; recomenda-se 1 amostra composta."
+}

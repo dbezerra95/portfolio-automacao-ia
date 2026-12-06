@@ -6,14 +6,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.78038952847457,
-          -17.029770724312222
+          -47.77894161172752,
+          -17.02951276832061
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 1,
-        "dist_borda": 135.6
+        "dist_borda": 140.7
       }
     },
     {
@@ -21,14 +21,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.777861394915256,
-          -17.02995098743147
+          -47.78174555308992,
+          -17.03014254389313
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 2,
-        "dist_borda": 124.9
+        "dist_borda": 138.2
       }
     },
     {
@@ -36,14 +36,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.78207495084746,
-          -17.031212829266202
+          -47.7766984586376,
+          -17.031042223282444
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 3,
-        "dist_borda": 155.7
+        "dist_borda": 163.2
       }
     },
     {
@@ -51,14 +51,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.77655051084746,
-          -17.03175361862395
+          -47.77978279413624,
+          -17.031851934732824
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 4,
-        "dist_borda": 142.7
+        "dist_borda": 85.0
       }
     },
     {
@@ -66,14 +66,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.77917227898305,
-          -17.031933881743196
+          -47.78286712963489,
+          -17.032391742366414
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 5,
-        "dist_borda": 53.7
+        "dist_borda": 160.4
       }
     },
     {
@@ -81,14 +81,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.782730392881355,
-          -17.0334661182568
+          -47.77959586471208,
+          -17.034101133206107
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 6,
-        "dist_borda": 119.6
+        "dist_borda": 90.1
       }
     },
     {
@@ -96,14 +96,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.780295893898305,
-          -17.033556249816424
+          -47.77641806450135,
+          -17.034101133206107
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 7,
-        "dist_borda": 91.9
+        "dist_borda": 173.7
       }
     },
     {
@@ -111,14 +111,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.77683141457627,
-          -17.034367433853042
+          -47.78239980607448,
+          -17.034820876717557
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 8,
-        "dist_borda": 135.6
+        "dist_borda": 155.4
       }
     },
     {
@@ -126,14 +126,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.78113860508474,
-          -17.035449012568527
+          -47.77772657047048,
+          -17.036080427862597
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 9,
-        "dist_borda": 124.9
+        "dist_borda": 129.7
       }
     },
     {
@@ -141,14 +141,14 @@
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -47.778797740677966,
-          -17.03553914412815
+          -47.78034358240872,
+          -17.03635033167939
         ]
       },
       "properties": {
         "zona": 1,
         "subamostra": 10,
-        "dist_borda": 149.8
+        "dist_borda": 135.3
       }
     }
   ]
