@@ -10,8 +10,8 @@
     "safras_exigidas": 2
   },
   "centro_pivo": {
-    "lon": -47.7795,
-    "lat": -17.0327,
+    "lon": -47.7795024,
+    "lat": -17.0329316,
     "origem": "ajuste de círculo"
   },
   "safras": [
@@ -110,20 +110,20 @@
     }
   ],
   "data_cor_real": "2026-02-17",
-  "resolucao_m": 9.96620707385593,
-  "area_poligono_ha": 75.38,
-  "area_talhao_ha": 75.53,
-  "area_mapeada_ha": 69.57,
+  "resolucao_m": 9.948114879387965,
+  "area_poligono_ha": 92.56,
+  "area_talhao_ha": 92.56,
+  "area_mapeada_ha": 86.02,
   "zonas": [
     {
       "zona": 1,
-      "area_ha": 69.57,
+      "area_ha": 86.02,
       "percentual_area_mapeada": 100.0,
-      "ndvi_relativo_medio": 0.9985,
+      "ndvi_relativo_medio": 0.9973,
       "ndvi_relativo_por_safra": {
-        "2024": 0.9996,
-        "2025": 0.9962,
-        "2026": 0.9996
+        "2024": 0.9988,
+        "2025": 0.9936,
+        "2026": 0.9995
       },
       "subamostras": 10
     }
@@ -140,7 +140,7 @@
     "raio_centro_m": 40
   },
   "talhao": {
-    "nome": "Pivô Central (área de demonstração)",
+    "nome": "Pivô central (exemplo real)",
     "municipio": "Cristalina/GO"
   },
   "aviso": "Talhão uniforme: nenhuma diferença de NDVI relativo acima de 0,05 entre zonas; recomenda-se 1 amostra composta."
