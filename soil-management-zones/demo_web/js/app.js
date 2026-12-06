@@ -865,12 +865,12 @@ async function bootstrap() {
         isWarn: true,
         iconName: "clock",
         iconColor: "#f4cd6d",
-        title: "Limite de 1 análise por hora atingido",
+        title: "Limite de 3 análises por hora atingido",
         badgeClass: "badge-warn",
         badgeText: waitLabel,
         hudClass: "map-chip-warn",
-        hudHtml: `Limite de 1 análise por hora · próxima liberação em <strong class="mono">${escapeHtml(waitLabel)}</strong>`,
-        msgHtml: `Você já rodou 1 análise nesta hora. Para manter a demonstração aberta sem custo, a próxima análise sob demanda libera em <strong class="mono">${escapeHtml(waitLabel)}</strong>.`,
+        hudHtml: `Limite de 3 análises por hora · próxima liberação em <strong class="mono">${escapeHtml(waitLabel)}</strong>`,
+        msgHtml: `Você já rodou 3 análises nesta hora. Para manter a demonstração aberta sem custo, a próxima análise sob demanda libera em <strong class="mono">${escapeHtml(waitLabel)}</strong>.`,
         linkBtn: { label: "Preciso analisar mais áreas", href: DBC_CONTACT_URL }
       };
     }
