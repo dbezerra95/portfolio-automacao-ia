@@ -8,10 +8,17 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 import httpx
+from llm_budget import BudgetExceeded, Meter, meter_from_env
 from pydantic import BaseModel
 
 NOT_FOUND = "Não encontrei isso nos normativos indexados."
 LLM_DOWN = "Não consegui gerar a resposta agora (modelo indisponível). A pergunta deve seguir para a área responsável."
+BUDGET_EXHAUSTED = "A demonstração atingiu o teto mensal de gastos com IA. Volte no próximo ciclo."
+BUDGET_UNAVAILABLE = "O controle de gastos com IA está indisponível; por segurança a demonstração está pausada."
+# Every LLM and embedding call is metered in this llm-budget scope (cap per monthly cycle).
+BUDGET_SCOPE = "demo-rag"
+DEFAULT_BUDGET_USD = "15"
+DEFAULT_MAX_OUTPUT_TOKENS = 600
 DEFAULT_MIN_SCORE = {"bm25": 0.18, "embeddings": 0.5}
 STOPWORDS = set(
     "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem sob sobre e ou que se "
@@ -72,33 +79,64 @@ class DemoProvider:
         return f"[Modo demonstração, sem IA generativa] Segundo o {artigo} da {norma}: {sentence}"
 
 
+def chat_meter() -> Meter:
+    return meter_from_env(BUDGET_SCOPE, DEFAULT_BUDGET_USD, DEFAULT_MAX_OUTPUT_TOKENS)
+
+
+def embed_meter() -> Meter:
+    return meter_from_env(BUDGET_SCOPE, DEFAULT_BUDGET_USD, 0, input_price_env="EMBED_PRICE_PER_MTOK",
+                          output_price_env=None, max_output_env=None)
+
+
+def budget_message(exc: Exception) -> str:
+    return BUDGET_EXHAUSTED if isinstance(exc, BudgetExceeded) else BUDGET_UNAVAILABLE
+
+
 class OpenAICompatible:
+    """Chat completions through llm-budget: reserve before the request, settle the reported usage."""
+
+    def __init__(self, meter: Meter | None = None) -> None:
+        self.meter = meter or chat_meter()
+
     def reply(self, system: str, user: str) -> str:
         key = os.environ.get("LLM_API_KEY")
-        response = httpx.post(
-            os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/") + "/chat/completions",
-            headers={"Authorization": f"Bearer {key}"} if key else {},
-            json={"model": os.environ.get("LLM_MODEL", "llama3.1"), "temperature": 0, "messages": [
-                {"role": "system", "content": system}, {"role": "user", "content": user},
-            ]}, timeout=120,
-        )
-        response.raise_for_status()
-        return str(response.json()["choices"][0]["message"]["content"])
+        url = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/") + "/chat/completions"
+
+        def send(max_tokens: int) -> dict:
+            response = httpx.post(
+                url,
+                headers={"Authorization": f"Bearer {key}"} if key else {},
+                json={"model": os.environ.get("LLM_MODEL", "llama3.1"), "temperature": 0, "max_tokens": max_tokens,
+                      "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]},
+                timeout=120,
+            )
+            response.raise_for_status()
+            return response.json()
+
+        body = self.meter.call(send, system, user, label="ask")
+        return str(body["choices"][0]["message"]["content"])
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
+def embed_texts(texts: list[str], meter: Meter | None = None) -> list[list[float]]:
+    """Embeddings in batches of 32, each batch metered through llm-budget."""
+    meter = meter or embed_meter()
     base = os.environ.get("LLM_BASE_URL", "http://localhost:11434/v1").rstrip("/")
     key = os.environ.get("LLM_API_KEY")
     vectors: list[list[float]] = []
     for start in range(0, len(texts), 32):
-        response = httpx.post(
-            base + "/embeddings",
-            headers={"Authorization": f"Bearer {key}"} if key else {},
-            json={"model": os.environ.get("EMBED_MODEL", "bge-m3"), "input": texts[start:start + 32]},
-            timeout=120,
-        )
-        response.raise_for_status()
-        vectors += [item["embedding"] for item in response.json()["data"]]
+        batch = texts[start:start + 32]
+
+        def send(_max_tokens: int, batch: list[str] = batch) -> dict:
+            response = httpx.post(
+                base + "/embeddings",
+                headers={"Authorization": f"Bearer {key}"} if key else {},
+                json={"model": os.environ.get("EMBED_MODEL", "bge-m3"), "input": batch},
+                timeout=120,
+            )
+            response.raise_for_status()
+            return response.json()
+
+        vectors += [item["embedding"] for item in meter.call(send, *batch, label="embed")["data"]]
     return vectors
 
 

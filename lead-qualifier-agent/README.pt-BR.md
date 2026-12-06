@@ -34,6 +34,9 @@ flowchart LR
 ## Decisões de projeto
 - Campos obrigatórios e resumo são validados com Pydantic; o valor da dívida deve ser numérico e não negativo.
 - O filtro de expressões é uma defesa parcial, não uma garantia semântica. Perguntas fixas impedem a exposição de texto arbitrário do modelo; as decisões jurídicas permanecem com o advogado.
+- Toda resposta traz `notice`, um aviso curto para o visitante: demo com IA, dados fictícios, o texto não é armazenado.
+- Prompt injection: o texto do lead não é confiável. Tentativas óbvias (ignorar/sobrescrever instruções, marcadores de papel ou `SYSTEM:`, pedido para revelar o prompt, tags delimitadoras) não chegam ao modelo e recebem `input_rejected: true` com a pergunta fixa. O restante vai entre as marcas `<lead_message>` (marcas dentro do texto são removidas), o prompt de sistema declara que ele não altera as instruções e a saída do modelo precisa ser um objeto JSON cujas chaves sejam só os campos ausentes; qualquer outra coisa é descartada inteira, os valores têm limite de tamanho, são checados contra texto de instrução e o canal fica restrito a WhatsApp, E-mail ou Telefone.
+- Nenhum texto do lead é persistido: nem log, nem DB, nem arquivo. O llm-budget grava só valores e um rótulo fixo; `GET /metrics` expõe contadores agregados em memória (requisições, qualificados, encaminhamentos, entradas rejeitadas, recusas de orçamento, erros do provider). Um teste roda uma conversa e varre todo arquivo e log gravado procurando o texto.
 - O histórico é fornecido pelo integrador; a API não persiste dados pessoais. Para cada extração, envia ao modelo apenas uma mensagem do lead e os nomes dos campos ainda ausentes, sem o restante do histórico.
 
 <details>
@@ -55,7 +58,7 @@ uv run pytest -q
 ```
 Os testes usam provedor fictício e não acessam a rede.
 
-Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL` e `LLM_MODEL`.
+Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED` e as variáveis do llm-budget (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
 </details>
 
 ## Rodar com Docker (modo demo)
@@ -72,6 +75,8 @@ valor da dívida em formato brasileiro, situação e canal de contato). Envie um
 resposta por turno e preserve o histórico. Apenas `LLM_ENABLED=true` seleciona
 o provider OpenAI-compatível, que exige `LLM_API_KEY` e aceita `LLM_BASE_URL` /
 `LLM_MODEL` opcionais no ambiente.
+
+**Teto de gasto com LLM (llm-budget).** Com `LLM_ENABLED=true`, toda chamada ao modelo passa pelo [llm-budget](../llm-budget/README.pt-BR.md): o pior caso é reservado antes da requisição e o uso informado é liquidado depois. O teto é persistente (SQLite no volume `llm-budget`, ciclo mensal em America/Sao_Paulo) e sobrevive a reinícios. Se o teto seria ultrapassado, ou se o controle estiver indisponível (preço ausente, DB ilegível), a API responde 503 com mensagem clara e o modelo não é chamado. Escopo `demo-lead`, teto padrão US$ 10/mês (`LLM_BUDGET_USD`); as duas demos públicas somam US$ 25 (rag-normativos 15 + lead-qualifier-agent 10), cada uma com escopo e DB próprios para que uma demo não esgote a outra. Preços são obrigatórios: `LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK`. Alertas em 50% e 80%: `LLM_BUDGET_ALERT_CMD`. Os limites em memória abaixo só controlam volume de requisições.
 
 Configure os limites no `compose.yaml`: `RATE_PER_MIN=20` por IP em 60 segundos,
 `DAILY_CAP=500` global por dia civil em America/Sao_Paulo,

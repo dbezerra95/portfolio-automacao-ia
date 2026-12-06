@@ -21,7 +21,7 @@ for project in ("whatsapp-ai-agent", "lead-qualifier-agent", "llm-router", "rpa-
     (ROOT / project / "docs").mkdir(exist_ok=True)
 
 from app import create_app
-from qualifier.core import Message, QUESTIONS, SAFE_HANDOFF, conversation_step
+from qualifier.core import Message, QUESTIONS, SAFE_HANDOFF, conversation_step, prompt_parts
 from llm_router import Provider, Router
 from collectors import parse_books, parse_quotes, save_records
 from radar.core import Item, run
@@ -35,7 +35,7 @@ class ChatProvider:
 class LeadProvider:
     def reply(self, system: str, message: str) -> str:
         import json
-        text = message.split("Mensagem do lead: ", 1)[1]
+        text = prompt_parts(message)[1]
         responses = {
             "Sou Ana Souza, da Oficina Horizonte. Tenho uma dívida de R$ 50.000 por uma cobrança indevida.": {
                 "name": "Ana Souza", "company": "Oficina Horizonte", "debt_amount": "R$ 50.000", "situation": "cobrança indevida"

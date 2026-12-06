@@ -3,7 +3,7 @@
 **English** | [Português](README.pt-BR.md)
 > Per-cycle spending cap in US$ for LLM calls. If the control fails, the call does not go out.
 
-Small, standard-library-only module (SQLite). Not wired into any app yet; it is the prerequisite for turning on LLM in public demos.
+Small, standard-library-only module (SQLite). Wired into [rag-normativos](../rag-normativos/README.md) and [lead-qualifier-agent](../lead-qualifier-agent/README.md) through `Meter`.
 
 ## The rule
 `reserve()` either returns a `Reservation` or raises. **If it did not return a `Reservation`, the LLM call must not be made.** That covers `BudgetExceeded` (cap would be crossed) and `BudgetUnavailable` (DB unreachable, locked past the timeout, corrupt, disk full, scope without a cap, negative or non-finite amount). Fail closed.
@@ -42,6 +42,19 @@ except BudgetError:
     return "demo temporarily unavailable"  # the call never happened
 ```
 Exception inside the block without `settle`/`release`: the reservation is settled at its maximum and the exception propagates. Call `release(r)` only when the request provably was not sent.
+
+## Meter (OpenAI-compatible apps)
+`meter_from_env(scope, default_cap_usd, default_max_output_tokens)` builds a `Meter` from the environment and never raises; a bad configuration makes every `call` raise `BudgetUnavailable`. `meter.call(send, *prompt_texts)` reserves the worst case (prompt UTF-8 bytes + 64 tokens as the input bound, the configured `max_tokens` as output), runs `send(max_tokens)` and settles the `usage` reported in the response (`prompt_tokens`, `completion_tokens`); without usable usage, or if `send` raises, the call is charged at the reserved maximum.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LLM_BUDGET_DB` | `.llm-budget/budget.db` | SQLite file (persistent volume in Docker) |
+| `LLM_BUDGET_USD` | per app | Cap per cycle for the app's scope |
+| `LLM_BUDGET_CYCLE_DAY` | `1` | Cycle start day |
+| `LLM_BUDGET_TZ` | `America/Sao_Paulo` | Cycle timezone |
+| `LLM_BUDGET_ALERT_CMD` | empty (log line) | Command for 50%/80%/stale alerts; message appended as last argument |
+| `LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` | none (required) | US$ per million tokens; missing price = no call |
+| `LLM_MAX_OUTPUT_TOKENS` | per app | Sent as `max_tokens` and used in the reservation |
 
 ## CLI
 ```

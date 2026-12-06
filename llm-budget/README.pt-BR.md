@@ -3,7 +3,7 @@
 [English](README.md) | **Português**
 > Teto de gasto em US$ por ciclo para chamadas de LLM. Se o controle falhar, a chamada não sai.
 
-Módulo pequeno, só biblioteca padrão (SQLite). Ainda não está ligado a nenhuma app; é pré-requisito para ligar LLM em demos públicas.
+Módulo pequeno, só biblioteca padrão (SQLite). Ligado ao [rag-normativos](../rag-normativos/README.pt-BR.md) e ao [lead-qualifier-agent](../lead-qualifier-agent/README.pt-BR.md) via `Meter`.
 
 ## A regra
 `reserve()` devolve uma `Reservation` ou levanta exceção. **Se não devolveu `Reservation`, a chamada ao LLM não pode ser feita.** Vale para `BudgetExceeded` (estouraria o teto) e `BudgetUnavailable` (DB inacessível, travado além do timeout, corrompido, disco cheio, escopo sem teto, valor negativo ou não finito). Falha fechada.
@@ -18,6 +18,19 @@ Módulo pequeno, só biblioteca padrão (SQLite). Ainda não está ligado a nenh
 
 ## Uso (pseudocódigo)
 Veja o exemplo em [README.md](README.md). Exceção dentro do `guard` sem `settle`/`release` liquida a reserva pelo máximo e propaga. `release` só quando a requisição comprovadamente não foi enviada.
+
+## Meter (apps compatíveis com OpenAI)
+`meter_from_env(scope, default_cap_usd, default_max_output_tokens)` monta um `Meter` a partir do ambiente e nunca levanta exceção; configuração inválida faz todo `call` levantar `BudgetUnavailable`. `meter.call(send, *prompt_texts)` reserva o pior caso (bytes UTF-8 do prompt + 64 tokens como limite de entrada, o `max_tokens` configurado como saída), executa `send(max_tokens)` e liquida o `usage` informado na resposta (`prompt_tokens`, `completion_tokens`); sem usage utilizável, ou se `send` levantar exceção, a chamada é cobrada pelo máximo reservado.
+
+| Variável | Padrão | Significado |
+| --- | --- | --- |
+| `LLM_BUDGET_DB` | `.llm-budget/budget.db` | Arquivo SQLite (volume persistente no Docker) |
+| `LLM_BUDGET_USD` | por app | Teto por ciclo do escopo da app |
+| `LLM_BUDGET_CYCLE_DAY` | `1` | Dia de início do ciclo |
+| `LLM_BUDGET_TZ` | `America/Sao_Paulo` | Fuso do ciclo |
+| `LLM_BUDGET_ALERT_CMD` | vazio (linha de log) | Comando para alertas de 50%/80%/reserva presa; a mensagem vai como último argumento |
+| `LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` | nenhum (obrigatório) | US$ por milhão de tokens; sem preço, sem chamada |
+| `LLM_MAX_OUTPUT_TOKENS` | por app | Enviado como `max_tokens` e usado na reserva |
 
 ## CLI
 ```

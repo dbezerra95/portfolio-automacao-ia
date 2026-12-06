@@ -1,8 +1,11 @@
 import argparse
 import os
+import sys
 from pathlib import Path
 
-from rag_normativos.core import Answer, DemoProvider, OpenAICompatible, ask, build_index, load_index
+from llm_budget import BudgetError
+
+from rag_normativos.core import Answer, DemoProvider, OpenAICompatible, ask, budget_message, build_index, load_index
 
 
 def render(result: Answer) -> str:
@@ -22,10 +25,16 @@ def main() -> None:
     ask_parser.add_argument("question")
     args = parser.parse_args()
     if args.command == "index":
-        index = build_index(Path(os.environ.get("DATA_DIR", "data")), args.embeddings)
+        try:
+            index = build_index(Path(os.environ.get("DATA_DIR", "data")), args.embeddings)
+        except BudgetError as exc:
+            sys.exit(budget_message(exc))
         path = Path(os.environ.get("INDEX_PATH", "index/chunks.json"))
         index.save(path)
         print(f"{len(index.chunks)} artigos indexados em {path} ({index.mode})")
     else:
         provider = OpenAICompatible() if os.environ.get("LLM_ENABLED", "false").lower() == "true" else DemoProvider()
-        print(render(ask(args.question, load_index(), provider)))
+        try:
+            print(render(ask(args.question, load_index(), provider)))
+        except BudgetError as exc:
+            sys.exit(budget_message(exc))

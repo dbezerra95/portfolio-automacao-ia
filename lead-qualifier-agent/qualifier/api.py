@@ -1,39 +1,83 @@
 import json
 import os
 import re
+import threading
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request as HTTPRequest
+from llm_budget import BudgetError, BudgetExceeded, Meter, meter_from_env
 from pydantic import BaseModel, Field
-from starlette.responses import PlainTextResponse
+from starlette.responses import JSONResponse, PlainTextResponse
 
-from qualifier.core import INPUT_HANDOFF, Message, Result, conversation_step
+from qualifier.core import INPUT_HANDOFF, Message, Result, conversation_step, prompt_parts
 from qualifier.limits import Limits, LimitsMiddleware
+
+# Every LLM call is metered in this llm-budget scope (cap per monthly cycle).
+BUDGET_SCOPE = "demo-lead"
+DEFAULT_BUDGET_USD = "10"
+DEFAULT_MAX_OUTPUT_TOKENS = 200
+BUDGET_EXHAUSTED = "A demonstração atingiu o teto mensal de gastos com IA. Volte no próximo ciclo."
+BUDGET_UNAVAILABLE = "O controle de gastos com IA está indisponível; por segurança a demonstração está pausada."
+
+
+def chat_meter() -> Meter:
+    return meter_from_env(BUDGET_SCOPE, DEFAULT_BUDGET_USD, DEFAULT_MAX_OUTPUT_TOKENS)
 
 
 class OpenAIProvider:
+    """Chat completions through llm-budget: reserve before the request, settle the reported usage."""
+
+    def __init__(self, meter: Meter | None = None) -> None:
+        self.meter = meter or chat_meter()
+
     def reply(self, system: str, message: str) -> str:
         key = os.environ.get("LLM_API_KEY")
         if not key:
             raise ValueError("LLM_API_KEY is required")
-        response = httpx.post(
-            os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/") + "/chat/completions",
-            headers={"Authorization": f"Bearer {key}"},
-            json={"model": os.environ.get("LLM_MODEL", "gpt-4o-mini"), "messages": [
-                {"role": "system", "content": system}, {"role": "user", "content": message}
-            ]}, timeout=30,
-        )
-        response.raise_for_status()
-        return str(response.json()["choices"][0]["message"]["content"])
+        url = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+
+        def send(max_tokens: int) -> dict:
+            response = httpx.post(
+                url,
+                headers={"Authorization": f"Bearer {key}"},
+                json={"model": os.environ.get("LLM_MODEL", "gpt-4o-mini"), "max_tokens": max_tokens,
+                      "response_format": {"type": "json_object"}, "messages": [
+                          {"role": "system", "content": system}, {"role": "user", "content": message}
+                      ]}, timeout=30,
+            )
+            response.raise_for_status()
+            return response.json()
+
+        # The budget label is a fixed tag: lead text never reaches the budget store.
+        body = self.meter.call(send, system, message, label="qualify")
+        return str(body["choices"][0]["message"]["content"])
+
+
+class Metrics:
+    """Aggregate counters only, in memory. Lead text is never stored, logged or written."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._counts: Counter[str] = Counter()
+
+    def add(self, name: str) -> None:
+        with self._lock:
+            self._counts[name] += 1
+
+    def snapshot(self) -> dict[str, int]:
+        names = ("requests", "qualified", "needs_handoff", "input_rejected", "budget_refused", "provider_error")
+        with self._lock:
+            return {name: self._counts[name] for name in names}
 
 
 class DemoProvider:
     def reply(self, system: str, message: str) -> str:
-        fields, raw_text = message.split("\nMensagem do lead: ", 1)
-        field = fields.removeprefix("Campos ausentes: ").split(", ")[0]
+        fields, raw_text = prompt_parts(message)
+        field = fields[0]
         text = " ".join(raw_text.split()).strip(" .!?")
         value: str | None = None
         if field == "name":
@@ -75,7 +119,9 @@ def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
     app = FastAPI()
     llm_enabled = os.environ.get("LLM_ENABLED", "false").lower() == "true"
     limits = Limits(clock)
+    metrics = Metrics()
     app.state.limits = limits
+    app.state.metrics = metrics
     app.add_middleware(LimitsMiddleware, limits=limits, llm_enabled=llm_enabled)
 
     @app.exception_handler(Exception)
@@ -87,13 +133,33 @@ def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
     def healthz() -> dict[str, str | bool]:
         return {"status": "ok", "llm_enabled": llm_enabled}
 
+    @app.get("/metrics")
+    def metrics_endpoint() -> dict[str, int]:
+        return metrics.snapshot()
+
+    @app.exception_handler(BudgetError)
+    async def budget_refused(request: HTTPRequest, exc: BudgetError) -> JSONResponse:
+        # Fail closed: the budget refused or is unreachable, so the model was not called.
+        message = BUDGET_EXHAUSTED if isinstance(exc, BudgetExceeded) else BUDGET_UNAVAILABLE
+        headers = {} if llm_enabled else {"X-Demo-Mode": "1"}
+        return JSONResponse({"detail": message}, status_code=503, headers=headers)
+
     @app.post("/qualify", response_model=Result)
     def qualify(request: Request) -> Result:
+        metrics.add("requests")
         try:
             provider = OpenAIProvider() if llm_enabled else DemoProvider()
-            return conversation_step(request.history, request.message, provider)
+            result = conversation_step(request.history, request.message, provider)
+        except BudgetError:
+            metrics.add("budget_refused")
+            raise
         except (httpx.HTTPError, ValueError, KeyError, IndexError) as exc:
+            metrics.add("provider_error")
             raise HTTPException(status_code=502, detail="Qualifying provider unavailable") from exc
+        for flag in ("qualified", "needs_handoff", "input_rejected"):
+            if getattr(result, flag):
+                metrics.add(flag)
+        return result
 
     return app
 
