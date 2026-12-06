@@ -91,6 +91,8 @@ A API escuta em `http://127.0.0.1:8101` (apenas loopback). `GET /healthz` fica f
 
 `LLM_ENABLED=false` é o padrão: respostas determinísticas extraem o primeiro artigo recuperado, com aviso de demonstração e citações verificadas, sem chamadas a LLM ou embeddings. Perguntas fora do corpus mantêm a recusa existente. As respostas incluem `X-Demo-Mode: 1`. Defina `LLM_ENABLED=true` e configure as variáveis do provider existente para habilitar chamadas ao modelo; o compose não contém segredos.
 
+**Teto de gasto com LLM (llm-budget).** Com `LLM_ENABLED=true`, toda chamada ao modelo passa pelo [llm-budget](../llm-budget/README.pt-BR.md): o pior caso é reservado antes da requisição e o uso informado é liquidado depois. O teto é persistente (SQLite no volume `llm-budget`, ciclo mensal em America/Sao_Paulo) e sobrevive a reinícios. Se o teto seria ultrapassado, ou se o controle estiver indisponível (preço ausente, DB ilegível), a API responde 503 com mensagem clara e o modelo não é chamado. Escopo `demo-rag`, teto padrão US$ 15/mês (`LLM_BUDGET_USD`); as duas demos públicas somam US$ 25 (rag-normativos 15 + lead-qualifier-agent 10), cada uma com escopo e DB próprios para que uma demo não esgote a outra. Preços são obrigatórios: `LLM_PRICE_INPUT_PER_MTOK`, `LLM_PRICE_OUTPUT_PER_MTOK` e `EMBED_PRICE_PER_MTOK` (embeddings da pergunta e do índice também são medidos). Alertas em 50% e 80%: `LLM_BUDGET_ALERT_CMD`. Os limites em memória abaixo só controlam volume de requisições.
+
 O compose define `AUDIT_LOG: ""` para não registrar perguntas de visitantes e executa um worker sem privilégios de root, com filesystem somente leitura. Os limites ficam em memória e reiniciam com o processo:
 
 | Variável | Padrão | Significado |
@@ -133,5 +135,5 @@ uv run pytest -q
 ```
 Os testes usam o corpus local, LLM fictício e transporte HTTP simulado, sem rede. O fetch do corpus não roda nos testes.
 
-Variáveis em `.env.example`: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (opcional no Ollama), `EMBED_MODEL`, `MIN_SCORE` e `AUDIT_LOG`.
+Variáveis em `.env.example`: `LLM_ENABLED`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` (opcional no Ollama), `EMBED_MODEL`, `MIN_SCORE`, `AUDIT_LOG` e as variáveis do llm-budget (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`, `EMBED_PRICE_PER_MTOK`).
 </details>

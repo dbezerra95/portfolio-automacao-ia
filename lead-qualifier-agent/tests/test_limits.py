@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from qualifier.api import DemoProvider, create_app
-from qualifier.core import SAFE_HANDOFF
+from qualifier.core import SAFE_HANDOFF, build_prompt
 
 
 @pytest.fixture(autouse=True)
@@ -58,7 +58,7 @@ def test_complete_demo_conversation():
     ("channel", "carta", {}),
 ])
 def test_demo_extraction(field, message, expected):
-    prompt = f"Campos ausentes: {field}\nMensagem do lead: {message}"
+    prompt = build_prompt(field.split(", "), message)
     assert json.loads(DemoProvider().reply("", prompt)) == expected
 
 

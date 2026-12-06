@@ -115,7 +115,9 @@ def test_audit_log_records_question_articles_and_flag(index, tmp_path):
     assert not second["grounded"] and second["retrieved"] == []
 
 
-def test_embeddings_retrieval_with_mock_endpoint(monkeypatch):
+def test_embeddings_retrieval_with_mock_endpoint(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_BUDGET_DB", str(tmp_path / "budget.db"))
+    monkeypatch.setenv("EMBED_PRICE_PER_MTOK", "0.02")
     def handler(request):
         inputs = json.loads(request.content)["input"]
         return httpx.Response(200, json={"data": [{"embedding": [1.0, 0.0] if "mandato" in t else [0.0, 1.0]} for t in inputs]})

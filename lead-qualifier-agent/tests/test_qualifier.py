@@ -4,12 +4,12 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 from qualifier.api import app
-from qualifier.core import Message, QUESTIONS, SAFE_HANDOFF, conversation_step, guard_output
+from qualifier.core import Message, QUESTIONS, SAFE_HANDOFF, conversation_step, guard_output, prompt_parts
 
 
 class FakeProvider:
     def reply(self, system: str, message: str) -> str:
-        text = message.split("Mensagem do lead: ", 1)[1]
+        text = prompt_parts(message)[1]
         responses = {
             "Sou Ana Souza, da Oficina Horizonte. Tenho uma dívida de R$ 50.000 por uma cobrança indevida.": {
                 "name": "Ana Souza", "company": "Oficina Horizonte", "debt_amount": "R$ 50.000", "situation": "cobrança indevida"
