@@ -1,0 +1,155 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.78038952847457,
+          -17.029770724312222
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 1,
+        "dist_borda": 135.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.777861394915256,
+          -17.02995098743147
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 2,
+        "dist_borda": 124.9
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.78207495084746,
+          -17.031212829266202
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 3,
+        "dist_borda": 155.7
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.77655051084746,
+          -17.03175361862395
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 4,
+        "dist_borda": 142.7
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.77917227898305,
+          -17.031933881743196
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 5,
+        "dist_borda": 53.7
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.782730392881355,
+          -17.0334661182568
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 6,
+        "dist_borda": 119.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.780295893898305,
+          -17.033556249816424
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 7,
+        "dist_borda": 91.9
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.77683141457627,
+          -17.034367433853042
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 8,
+        "dist_borda": 135.6
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.78113860508474,
+          -17.035449012568527
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 9,
+        "dist_borda": 124.9
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -47.778797740677966,
+          -17.03553914412815
+        ]
+      },
+      "properties": {
+        "zona": 1,
+        "subamostra": 10,
+        "dist_borda": 149.8
+      }
+    }
+  ]
+}
