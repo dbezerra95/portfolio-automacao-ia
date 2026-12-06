@@ -236,15 +236,20 @@ class SamplePoint:
     edge_distance: float  # pixels to the nearest pixel outside the zone
 
 
-def sampling_points(zones: np.ndarray, n_subsamples: int = 10, min_edge_px: float = 2.0) -> list[SamplePoint]:
-    """Subsample locations for one composite sample per zone, spread across the zone interior.
+def sampling_points(zones: np.ndarray, n_subsamples: int = 10, min_edge_px: float = 2.0,
+                    index: np.ndarray | None = None) -> list[SamplePoint]:
+    """Subsample locations for one composite sample per zone, spread evenly over the zone interior.
 
     Candidates are zone pixels at least `min_edge_px` pixels from any pixel outside the zone
-    (other zones and excluded areas). Subsample 1 is the deepest pixel of the zone's largest
-    patch; the rest follow farthest-point sampling over all candidates, so subsamples cover
-    every sizable patch instead of clustering. A zone with fewer candidates than requested gets
-    fewer subsamples; only a zone with no candidate at all has the edge distance halved until
-    one exists. Each point reports the edge distance it actually achieved.
+    (other zones and excluded areas). With `index`, candidates whose value falls outside the
+    zone's 5th to 95th percentile (wheel tracks, outliers) are also dropped, unless that would
+    leave none. Points are placed by k-means over the candidate pixel
+    coordinates (seeded by farthest-point sampling, so the result is deterministic) and snapped
+    to the candidate nearest each cluster center: each subsample represents a similar share of
+    the zone area, and a zone split into patches gets subsamples in every sizable patch.
+    A zone with fewer candidates than requested gets fewer subsamples; only a zone with no
+    candidate at all has the edge distance halved until one exists. Each point reports the
+    edge distance it actually achieved.
     """
     if n_subsamples < 1 or min_edge_px < 0:
         raise ValueError("Número de subamostras ou distância da borda inválidos")
@@ -252,11 +257,6 @@ def sampling_points(zones: np.ndarray, n_subsamples: int = 10, min_edge_px: floa
     for zone in np.unique(zones[zones > 0]):
         mask = zones == zone
         distance = ndimage.distance_transform_edt(np.pad(mask, 1))[1:-1, 1:-1]
-        components, count = ndimage.label(mask)
-        sizes = np.bincount(components.ravel(), minlength=count + 1)
-        sizes[0] = 0
-        largest = np.where(components == sizes.argmax(), distance, 0)
-        first = np.unravel_index(largest.argmax(), largest.shape)
         threshold = min_edge_px
         candidates = np.argwhere(mask & (distance >= threshold))
         while not len(candidates) and threshold > 0.5:
@@ -264,12 +264,33 @@ def sampling_points(zones: np.ndarray, n_subsamples: int = 10, min_edge_px: floa
             candidates = np.argwhere(mask & (distance >= threshold))
         if not len(candidates):
             candidates = np.argwhere(mask)
-        chosen = [np.array(first)]
-        nearest = np.hypot(*(candidates - chosen[0]).T)
-        while len(chosen) < min(n_subsamples, len(candidates)):
-            index = int(nearest.argmax())
-            chosen.append(candidates[index])
-            nearest = np.minimum(nearest, np.hypot(*(candidates - candidates[index]).T))
+        if index is not None:
+            values = index[mask]
+            values = values[np.isfinite(values)]
+            if values.size:
+                low, high = np.percentile(values, [5, 95])
+                candidate_values = index[tuple(candidates.T)]
+                typical = (candidate_values >= low) & (candidate_values <= high)
+                if typical.any():
+                    candidates = candidates[typical]
+        n = min(n_subsamples, len(candidates))
+        # Farthest-point seeds, starting at the deepest candidate.
+        seeds = [int(distance[tuple(candidates.T)].argmax())]
+        nearest = np.hypot(*(candidates - candidates[seeds[0]]).T)
+        while len(seeds) < n:
+            seeds.append(int(nearest.argmax()))
+            nearest = np.minimum(nearest, np.hypot(*(candidates - candidates[seeds[-1]]).T))
+        coords = candidates.astype(float)
+        if n < len(candidates):
+            model = KMeans(n_clusters=n, init=coords[seeds], n_init=1, random_state=0).fit(coords)
+            chosen = []
+            for label, center in enumerate(model.cluster_centers_):
+                members = candidates[model.labels_ == label]
+                chosen.append(members[np.hypot(*(members - center).T).argmin()])
+        else:
+            chosen = list(candidates)
+        # Number subsamples in a stable reading order (north to south, west to east).
+        chosen = sorted((int(r), int(c)) for r, c in chosen)
         for number, (row, col) in enumerate(chosen, start=1):
-            points.append(SamplePoint(int(zone), number, int(row), int(col), float(distance[row, col])))
+            points.append(SamplePoint(int(zone), number, row, col, float(distance[row, col])))
     return points

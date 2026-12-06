@@ -63,18 +63,13 @@ def test_track_exclusions_and_largest_patch_sampling():
     assert set(np.unique(zones)) == {0, 1, 2, 3}
     assert zones[20, 30] == 1
     assert zones[50, 80] != 1
-    points = sampling_points(zones)
+    points = sampling_points(zones, index=index)
     for point in points:
         row, col = point.row, point.col
         assert usable[row, col]
         assert not (row == 50 and 50 <= col < 95)
         assert np.hypot(row - 50, col - 50) * 10 >= 40
         assert ndimage.distance_transform_edt(np.pad(field, 1))[row + 1, col + 1] * 10 > 20
-        if point.subsample == 1:
-            components, _ = ndimage.label(zones == point.zone)
-            sizes = np.bincount(components.ravel())
-            sizes[0] = 0
-            assert sizes[components[row, col]] == sizes.max()
 
 
 def test_noise_only_field_is_one_zone():
@@ -233,6 +228,35 @@ def test_composite_points_spread_inside_zones_and_away_from_edges():
         pairwise = np.hypot(*(coords[:, None] - coords[None]).transpose(2, 0, 1))
         assert pairwise[np.triu_indices(8, 1)].min() > 5
         assert np.ptp(coords[:, 0]) >= 30
+
+
+def test_composite_points_are_area_balanced_not_edge_hugging():
+    """Each subsample should represent a similar share of the zone, not sit on its perimeter."""
+    y, x = np.indices((101, 101))
+    zones = ((y - 50)**2 + (x - 50)**2 <= 45**2).astype(np.int16)
+    points = sampling_points(zones, n_subsamples=10, min_edge_px=2)
+    coords = np.array([(p.row, p.col) for p in points])
+    candidates = np.argwhere(zones > 0)
+    owner = np.hypot(*(candidates[:, None] - coords[None]).transpose(2, 0, 1)).argmin(axis=1)
+    shares = np.bincount(owner, minlength=10) / len(candidates)
+    assert shares.min() > 0.05 and shares.max() < 0.16
+    radii = np.hypot(coords[:, 0] - 50, coords[:, 1] - 50)
+    assert (radii < 40).all()  # none pushed to the 43 px edge limit
+
+
+def test_atypical_pixels_avoided_unless_nothing_else():
+    zones = np.ones((30, 30), np.int16)
+    index = np.ones((30, 30))
+    index[15, :] = 0.5  # one wheel track (3% of the zone)
+    assert any(p.row == 15 for p in sampling_points(zones, 30, 0))
+    assert not any(p.row == 15 for p in sampling_points(zones, 30, 0, index))
+    assert len(sampling_points(zones, 6, 0, np.full((30, 30), np.nan))) == 6
+
+
+def test_sampling_points_deterministic():
+    rng = np.random.default_rng(3)
+    zones = (rng.random((40, 40)) > 0.5).astype(np.int16) + 1
+    assert sampling_points(zones, 5, 0) == sampling_points(zones, 5, 0)
 
 
 def test_composite_points_cover_every_patch():

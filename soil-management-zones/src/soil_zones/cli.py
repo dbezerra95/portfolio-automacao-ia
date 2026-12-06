@@ -165,7 +165,7 @@ def main() -> None:
                          args.min_zone_delta, seasonal, args.min_persistence)
     except Exception as exc:  # noqa: BLE001 - CLI boundary: report any data or network failure and exit 1
         parser.exit(1, f"Erro ao obter ou processar imagens: {exc}\n")
-    points = sampling_points(zones, args.subsamples, args.subsample_edge_m / pixel_size)
+    points = sampling_points(zones, args.subsamples, args.subsample_edge_m / pixel_size, index)
     args.out.mkdir(parents=True, exist_ok=True)
     render(rgb, index, zones, points, str(args.out), [record["ano"] for record in records])
     total = int((zones > 0).sum())
