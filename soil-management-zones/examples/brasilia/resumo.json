@@ -1,0 +1,173 @@
+{
+  "fonte": "Sentinel-2 L2A / Microsoft Planetary Computer",
+  "janela_safra": "soja: 12-01 a 02-28",
+  "tile_mgrs": "22LHH",
+  "epsg": 32722,
+  "cultura": "soja",
+  "diferenca_minima_zonas": 0.05,
+  "persistencia": {
+    "safras": 3,
+    "safras_exigidas": 2
+  },
+  "centro_pivo": {
+    "lon": -47.3511463,
+    "lat": -15.6655416,
+    "origem": "ajuste de círculo"
+  },
+  "safras": [
+    {
+      "ano": 2024,
+      "janela": "2023-12-01/2024-02-28",
+      "cenas": [
+        {
+          "id": "S2A_MSIL2A_20231210T132231_R038_T22LHH_20241113T052416",
+          "data": "2023-12-10",
+          "nuvem_cena_pct": 0.00134
+        },
+        {
+          "id": "S2B_MSIL2A_20231215T132229_R038_T22LHH_20231220T002855",
+          "data": "2023-12-15",
+          "nuvem_cena_pct": 0.001432
+        },
+        {
+          "id": "S2B_MSIL2A_20240213T132239_R038_T22LHH_20240213T162327",
+          "data": "2024-02-13",
+          "nuvem_cena_pct": 8.039869
+        },
+        {
+          "id": "S2A_MSIL2A_20240228T132231_R038_T22LHH_20240228T180649",
+          "data": "2024-02-28",
+          "nuvem_cena_pct": 10.756928
+        },
+        {
+          "id": "S2B_MSIL2A_20231225T132239_R038_T22LHH_20231225T161542",
+          "data": "2023-12-25",
+          "nuvem_cena_pct": 36.943993
+        },
+        {
+          "id": "S2A_MSIL2A_20240119T132221_R038_T22LHH_20240119T181947",
+          "data": "2024-01-19",
+          "nuvem_cena_pct": 38.921115
+        }
+      ]
+    },
+    {
+      "ano": 2025,
+      "janela": "2024-12-01/2025-02-28",
+      "cenas": [
+        {
+          "id": "S2B_MSIL2A_20250227T132239_R038_T22LHH_20250227T182817",
+          "data": "2025-02-27",
+          "nuvem_cena_pct": 10.943417
+        },
+        {
+          "id": "S2C_MSIL2A_20250222T132301_R038_T22LHH_20250222T162011",
+          "data": "2025-02-22",
+          "nuvem_cena_pct": 11.112399
+        },
+        {
+          "id": "S2B_MSIL2A_20250217T132239_R038_T22LHH_20250217T150809",
+          "data": "2025-02-17",
+          "nuvem_cena_pct": 11.747693
+        },
+        {
+          "id": "S2B_MSIL2A_20241219T132229_R038_T22LHH_20241219T183836",
+          "data": "2024-12-19",
+          "nuvem_cena_pct": 15.419377
+        },
+        {
+          "id": "S2B_MSIL2A_20241209T132239_R038_T22LHH_20241209T165339",
+          "data": "2024-12-09",
+          "nuvem_cena_pct": 23.747681
+        },
+        {
+          "id": "S2B_MSIL2A_20250207T132239_R038_T22LHH_20250207T150831",
+          "data": "2025-02-07",
+          "nuvem_cena_pct": 35.331517
+        }
+      ]
+    },
+    {
+      "ano": 2026,
+      "janela": "2025-12-01/2026-02-28",
+      "cenas": [
+        {
+          "id": "S2A_MSIL2A_20251231T132251_R038_T22LHH_20251231T161608",
+          "data": "2025-12-31",
+          "nuvem_cena_pct": 5.817677
+        },
+        {
+          "id": "S2B_MSIL2A_20251224T132229_R038_T22LHH_20251224T164838",
+          "data": "2025-12-24",
+          "nuvem_cena_pct": 20.438594
+        },
+        {
+          "id": "S2C_MSIL2A_20251229T132241_R038_T22LHH_20251229T152109",
+          "data": "2025-12-29",
+          "nuvem_cena_pct": 28.952405
+        },
+        {
+          "id": "S2A_MSIL2A_20260110T132251_R038_T22LHH_20260110T191208",
+          "data": "2026-01-10",
+          "nuvem_cena_pct": 31.237653
+        },
+        {
+          "id": "S2B_MSIL2A_20260202T132229_R038_T22LHH_20260202T164955",
+          "data": "2026-02-02",
+          "nuvem_cena_pct": 37.616941
+        },
+        {
+          "id": "S2B_MSIL2A_20260212T132229_R038_T22LHH_20260212T165108",
+          "data": "2026-02-12",
+          "nuvem_cena_pct": 42.380694
+        }
+      ]
+    }
+  ],
+  "data_cor_real": "2025-12-31",
+  "resolucao_m": 9.956020389047623,
+  "area_poligono_ha": 68.98,
+  "area_talhao_ha": 69.0,
+  "area_mapeada_ha": 63.32,
+  "zonas": [
+    {
+      "zona": 1,
+      "area_ha": 7.93,
+      "percentual_area_mapeada": 12.52,
+      "ndvi_relativo_medio": 0.9095,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.9318,
+        "2025": 0.7986,
+        "2026": 0.9983
+      },
+      "subamostras": 10
+    },
+    {
+      "zona": 2,
+      "area_ha": 55.39,
+      "percentual_area_mapeada": 87.48,
+      "ndvi_relativo_medio": 0.9974,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.9945,
+        "2025": 0.998,
+        "2026": 0.9995
+      },
+      "subamostras": 10
+    }
+  ],
+  "amostragem": {
+    "subamostras_por_zona": 10,
+    "distancia_borda_m": 20
+  },
+  "pontos_coleta": 20,
+  "parametros": {
+    "nuvem_max_talhao": 0.2,
+    "nuvem_max_cena_pct": 60,
+    "borda_talhao_m": 20,
+    "raio_centro_m": 40
+  },
+  "talhao": {
+    "nome": "Pivô central (exemplo real)",
+    "municipio": "Brasília/DF"
+  }
+}

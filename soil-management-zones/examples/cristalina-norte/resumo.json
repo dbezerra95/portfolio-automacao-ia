@@ -1,0 +1,160 @@
+{
+  "fonte": "Sentinel-2 L2A / Microsoft Planetary Computer",
+  "janela_safra": "soja: 12-01 a 02-28",
+  "tile_mgrs": "23LKC",
+  "epsg": 32723,
+  "cultura": "soja",
+  "diferenca_minima_zonas": 0.05,
+  "persistencia": {
+    "safras": 3,
+    "safras_exigidas": 2
+  },
+  "centro_pivo": {
+    "lon": -47.594793,
+    "lat": -16.34459,
+    "origem": "ajuste de círculo"
+  },
+  "safras": [
+    {
+      "ano": 2024,
+      "janela": "2023-12-01/2024-02-28",
+      "cenas": [
+        {
+          "id": "S2B_MSIL2A_20231215T132229_R038_T23LKC_20231220T003047",
+          "data": "2023-12-15",
+          "nuvem_cena_pct": 0.000531
+        },
+        {
+          "id": "S2A_MSIL2A_20231210T132231_R038_T23LKC_20241113T052416",
+          "data": "2023-12-10",
+          "nuvem_cena_pct": 0.025202
+        },
+        {
+          "id": "S2B_MSIL2A_20240213T132239_R038_T23LKC_20240213T162331",
+          "data": "2024-02-13",
+          "nuvem_cena_pct": 3.620257
+        },
+        {
+          "id": "S2B_MSIL2A_20231205T132229_R038_T23LKC_20231205T162849",
+          "data": "2023-12-05",
+          "nuvem_cena_pct": 46.087655
+        }
+      ]
+    },
+    {
+      "ano": 2025,
+      "janela": "2024-12-01/2025-02-28",
+      "cenas": [
+        {
+          "id": "S2B_MSIL2A_20250227T132239_R038_T23LKC_20250227T182817",
+          "data": "2025-02-27",
+          "nuvem_cena_pct": 5.930249
+        },
+        {
+          "id": "S2B_MSIL2A_20241219T132229_R038_T23LKC_20241219T183836",
+          "data": "2024-12-19",
+          "nuvem_cena_pct": 10.108148
+        },
+        {
+          "id": "S2B_MSIL2A_20241209T132239_R038_T23LKC_20241209T165339",
+          "data": "2024-12-09",
+          "nuvem_cena_pct": 21.556352
+        }
+      ]
+    },
+    {
+      "ano": 2026,
+      "janela": "2025-12-01/2026-02-28",
+      "cenas": [
+        {
+          "id": "S2C_MSIL2A_20260217T132231_R038_T23LKC_20260217T161115",
+          "data": "2026-02-17",
+          "nuvem_cena_pct": 1.668488
+        },
+        {
+          "id": "S2A_MSIL2A_20251231T132251_R038_T23LKC_20251231T161608",
+          "data": "2025-12-31",
+          "nuvem_cena_pct": 6.092408
+        },
+        {
+          "id": "S2B_MSIL2A_20251224T132229_R038_T23LKC_20251224T164838",
+          "data": "2025-12-24",
+          "nuvem_cena_pct": 17.349157
+        },
+        {
+          "id": "S2A_MSIL2A_20251221T132251_R038_T23LKC_20251221T160209",
+          "data": "2025-12-21",
+          "nuvem_cena_pct": 31.37942
+        },
+        {
+          "id": "S2B_MSIL2A_20260113T132229_R038_T23LKC_20260113T164738",
+          "data": "2026-01-13",
+          "nuvem_cena_pct": 38.092652
+        },
+        {
+          "id": "S2A_MSIL2A_20260110T132251_R038_T23LKC_20260110T191208",
+          "data": "2026-01-10",
+          "nuvem_cena_pct": 48.4418
+        }
+      ]
+    }
+  ],
+  "data_cor_real": "2026-01-13",
+  "resolucao_m": 9.955591519998016,
+  "area_poligono_ha": 98.45,
+  "area_talhao_ha": 98.45,
+  "area_mapeada_ha": 91.74,
+  "zonas": [
+    {
+      "zona": 1,
+      "area_ha": 8.36,
+      "percentual_area_mapeada": 9.11,
+      "ndvi_relativo_medio": 0.8543,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.8561,
+        "2025": 0.8791,
+        "2026": 0.8279
+      },
+      "subamostras": 10
+    },
+    {
+      "zona": 2,
+      "area_ha": 13.94,
+      "percentual_area_mapeada": 15.19,
+      "ndvi_relativo_medio": 0.939,
+      "ndvi_relativo_por_safra": {
+        "2024": 0.9559,
+        "2025": 0.9327,
+        "2026": 0.9285
+      },
+      "subamostras": 10
+    },
+    {
+      "zona": 3,
+      "area_ha": 69.45,
+      "percentual_area_mapeada": 75.7,
+      "ndvi_relativo_medio": 1.0012,
+      "ndvi_relativo_por_safra": {
+        "2024": 1.0001,
+        "2025": 1.0018,
+        "2026": 1.0018
+      },
+      "subamostras": 10
+    }
+  ],
+  "amostragem": {
+    "subamostras_por_zona": 10,
+    "distancia_borda_m": 20
+  },
+  "pontos_coleta": 30,
+  "parametros": {
+    "nuvem_max_talhao": 0.2,
+    "nuvem_max_cena_pct": 60,
+    "borda_talhao_m": 20,
+    "raio_centro_m": 40
+  },
+  "talhao": {
+    "nome": "Pivô central (exemplo real)",
+    "municipio": "Cristalina/GO"
+  }
+}
