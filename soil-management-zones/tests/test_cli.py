@@ -120,6 +120,36 @@ def test_end_to_end_outputs(monkeypatch, tmp_path, fake_scenes):
         assert np.hypot(dx, dy) >= 40
 
 
+def test_pdf_flag_writes_two_page_guide(monkeypatch, tmp_path, fake_scenes):
+    from pypdf import PdfReader
+
+    out = tmp_path / "out"
+    field = write_field(tmp_path / "f.geojson", circle_polygon())
+    run_cli(monkeypatch, "--field", field, "--out", out, "--subsamples", 6, "--pdf",
+            "--field-name", "Pivô sintético", "--municipality", "Teste/XX")
+    summary = json.loads((out / "resumo.json").read_text(encoding="utf-8"))
+    assert summary["parametros"] == {"nuvem_max_talhao": 0.2, "nuvem_max_cena_pct": 60, "borda_talhao_m": 20,
+                                     "raio_centro_m": 40}
+    assert summary["talhao"] == {"nome": "Pivô sintético", "municipio": "Teste/XX"} and summary["cultura"] == "soja"
+    reader = PdfReader(out / "guia-amostragem.pdf")
+    text = " ".join(" ".join(page.extract_text().split()) for page in reader.pages)
+    assert len(reader.pages) == 2
+    assert "2 zonas de manejo" in text.lower() and "Pivô sintético" in text and "P12" in text
+
+
+def test_no_pdf_without_flag(monkeypatch, tmp_path, fake_scenes):
+    out = tmp_path / "out"
+    run_cli(monkeypatch, "--field", write_field(tmp_path / "f.geojson", circle_polygon()), "--out", out)
+    assert not (out / "guia-amostragem.pdf").exists()
+
+
+def test_pdf_capacity_error_exits_1(monkeypatch, tmp_path, fake_scenes, capsys):
+    field = write_field(tmp_path / "f.geojson", circle_polygon())
+    with pytest.raises(SystemExit) as exc:
+        run_cli(monkeypatch, "--field", field, "--out", tmp_path / "out", "--subsamples", 40, "--pdf")
+    assert exc.value.code == 1 and "até 60 pontos" in capsys.readouterr().err
+
+
 def test_area_cap_rejects_large_polygon_before_network(monkeypatch, tmp_path, capsys):
     def no_network(*args, **kwargs):
         raise AssertionError("network access before area check")
