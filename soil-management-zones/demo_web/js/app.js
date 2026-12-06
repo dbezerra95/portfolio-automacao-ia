@@ -411,6 +411,7 @@ async function bootstrap() {
 
       state.pollController = null;
       if (result) {
+        await finishQueueSteps(areaHa);
         showResult(result, { source: "job" });
       } else {
         throw new ApiError(503, { erro: "satelite_indisponivel" });
@@ -428,10 +429,22 @@ async function bootstrap() {
     updateQueueUI(jobState);
   }
 
+  // The last steps take under a second on the server: show them completing instead of skipping them.
+  async function finishQueueSteps(areaHa) {
+    if (state.view !== "queue") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (let i = 1; i <= QUEUE_STEPS.length; i += 1) {
+      updateQueueUI({ status: "running", etapa: QUEUE_STEPS[Math.min(i, QUEUE_STEPS.length - 1)].key, doneCount: i, areaHa });
+      if (!reduced) await new Promise((resolve) => setTimeout(resolve, 220));
+    }
+  }
+
   function updateQueueUI(jobState) {
     const isRunning = jobState.status === "running";
     const pos = Number(jobState.posicao || 1);
     const activeIdx = QUEUE_STEPS.findIndex((s) => s.key === jobState.etapa);
+    const progress = jobState.progresso && jobState.etapa === "calcular_safras" ? jobState.progresso : null;
+    const doneCount = jobState.doneCount ?? (isRunning && activeIdx >= 0 ? activeIdx : 0);
 
     if (isRunning) {
       els.queuePosLabel.textContent = "Status da execução";
@@ -444,9 +457,14 @@ async function bootstrap() {
     els.queueEtaText.textContent =
       jobState.eta_s != null ? formatDurationPt(jobState.eta_s) : "Calculando...";
 
+    // Weighted by real duration: reading each season's scenes is most of the job.
     let pct = 14;
-    if (isRunning && activeIdx >= 0) {
-      pct = Math.min(95, 25 + activeIdx * 20);
+    if (jobState.doneCount != null) {
+      pct = Math.round(85 + (15 * jobState.doneCount) / QUEUE_STEPS.length);
+    } else if (progress) {
+      pct = Math.round(20 + (60 * (progress.atual - 1)) / progress.total);
+    } else if (isRunning && activeIdx >= 0) {
+      pct = [15, 80, 88, 93][activeIdx];
     } else if (isRunning) {
       pct = 22;
     } else if (pos === 1) {
@@ -458,9 +476,8 @@ async function bootstrap() {
     const areaVal = jobState.areaHa ?? geodesicAreaHa(state.lastSubmittedCoords);
     els.queueMetaText.innerHTML = `Área em análise: <strong class="mono">${escapeHtml(formatHa(areaVal, 1))}</strong> · Últimas 3 safras (Sentinel-2)`;
 
-    const completedCount = isRunning && activeIdx >= 0 ? activeIdx : 0;
-    const stepBadgeCount = isRunning && activeIdx >= 0 ? activeIdx + 1 : 0;
-    els.queueStepsCount.textContent = `${stepBadgeCount} de 4`;
+    const stepBadgeCount = Math.min(QUEUE_STEPS.length, isRunning && activeIdx >= 0 ? Math.max(activeIdx + 1, doneCount) : 0);
+    els.queueStepsCount.textContent = `${stepBadgeCount} de ${QUEUE_STEPS.length}`;
 
     els.pipelineList.innerHTML = QUEUE_STEPS.map((step, i) => {
       let cls = "";
@@ -468,13 +485,15 @@ async function bootstrap() {
       let iconHtml = `<span class="mono" style="font-size:10px;">${step.num}</span>`;
 
       if (isRunning && activeIdx >= 0) {
-        if (i < activeIdx) {
+        if (i < doneCount || (i < activeIdx && jobState.doneCount == null)) {
           cls = " is-done";
           statusTxt = "Concluído";
           iconHtml = icon("check", { size: 12, strokeWidth: 2.5 });
         } else if (i === activeIdx) {
           cls = " is-running";
-          statusTxt = "Em andamento";
+          statusTxt = progress && step.key === "calcular_safras"
+            ? `Safra ${progress.atual} de ${progress.total}`
+            : "Em andamento";
           iconHtml = icon("loader-2", { size: 12, strokeWidth: 2.4, className: "spin-icon" });
         }
       }
@@ -500,9 +519,8 @@ async function bootstrap() {
 
     const currentStepObj = activeIdx >= 0 ? QUEUE_STEPS[activeIdx] : null;
     els.scanText.textContent = currentStepObj
-      ? `${currentStepObj.title} (Sentinel-2)`
+      ? (progress ? `${currentStepObj.title}: safra ${progress.atual} de ${progress.total}` : `${currentStepObj.title} (Sentinel-2)`)
       : "Na fila de processamento Sentinel-2 (3 safras)";
-    void completedCount;
   }
 
   function showResult(result, { source = "job", example = null, instant = false } = {}) {

@@ -115,7 +115,7 @@ def polygon_hash(geometry: dict) -> str:
 # ---------------------------------------------------------------- pipeline (runs in the child process)
 
 
-def run_pipeline(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[[str], None]) -> None:
+def run_pipeline(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[..., None]) -> None:
     """Run the soil-zones CLI on `geometry`, writing every output (PDF included) into `workdir`.
 
     Stages are reported by wrapping the CLI's own steps; failures become JobError with a pt-BR message.
@@ -133,6 +133,9 @@ def run_pipeline(workdir: Path, geometry: dict, name: str | None, on_stage: Call
     def staged(stage: str, func: Callable[..., Any]) -> Callable[..., Any]:
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             on_stage(stage)
+            if stage == "buscar_imagens":
+                # Reading each season's scenes is the slow part: report it as per-season progress.
+                kwargs["on_progress"] = lambda current, total: on_stage("calcular_safras", (current, total))
             try:
                 return func(*args, **kwargs)
             except ValueError as exc:
@@ -173,7 +176,8 @@ def run_pipeline(workdir: Path, geometry: dict, name: str | None, on_stage: Call
 def _child(conn: Any, workdir: str, geometry: dict, name: str | None) -> None:
     os.setsid()  # own process group, so the parent can kill everything on timeout
     try:
-        run_pipeline(Path(workdir), geometry, name, lambda stage: conn.send(("stage", stage)))
+        run_pipeline(Path(workdir), geometry, name,
+                     lambda stage, progress=None: conn.send(("stage", stage, progress)))
         conn.send(("ok", None, None))
     except JobError as exc:
         conn.send(("error", exc.code, exc.message))
@@ -183,7 +187,7 @@ def _child(conn: Any, workdir: str, geometry: dict, name: str | None) -> None:
         conn.close()
 
 
-def run_in_child(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[[str], None],
+def run_in_child(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[..., None],
                  timeout: float, target: Callable[..., None] = _child) -> None:
     """Run target in a spawned child; kill its process group when it exceeds `timeout` seconds."""
     ctx = multiprocessing.get_context("spawn")
@@ -202,7 +206,11 @@ def run_in_child(workdir: Path, geometry: dict, name: str | None, on_stage: Call
             except EOFError:
                 raise JobError("falha_processamento") from None
             if message[0] == "stage":
-                on_stage(message[1])
+                progress = message[2] if len(message) > 2 else None
+                if progress is None:
+                    on_stage(message[1])
+                else:
+                    on_stage(message[1], tuple(progress))
                 continue
             if message[0] == "error":
                 raise JobError(message[1], message[2] if message[1] != "falha_processamento" else None)
@@ -218,7 +226,7 @@ def run_in_child(workdir: Path, geometry: dict, name: str | None, on_stage: Call
 Runner = Callable[[Path, dict, "str | None", Callable[[str], None]], None]
 
 
-def default_runner(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[[str], None]) -> None:
+def default_runner(workdir: Path, geometry: dict, name: str | None, on_stage: Callable[..., None]) -> None:
     run_in_child(workdir, geometry, name, on_stage, env_float("JOB_TIMEOUT_S", 240))
 
 
@@ -274,6 +282,7 @@ class Job:
     name: str | None
     status: str = "queued"
     etapa: str | None = None
+    progresso: tuple[int, int] | None = None
     erro: dict | None = None
     created: float = 0.0
     started: float | None = None
@@ -353,8 +362,8 @@ def create_app(runner: Runner = default_runner, monotonic: Callable[[], float] =
             state["running"] = job
             job.status, job.started = "running", monotonic()
 
-            def on_stage(stage: str, job: Job = job) -> None:
-                job.etapa = stage
+            def on_stage(stage: str, progress: tuple[int, int] | None = None, job: Job = job) -> None:
+                job.etapa, job.progresso = stage, (tuple(progress) if progress else None)
 
             try:
                 await asyncio.to_thread(runner, job_dir(job), job.geometry, job.name, on_stage)
@@ -475,7 +484,9 @@ def create_app(runner: Runner = default_runner, monotonic: Callable[[], float] =
         job = jobs.get(job_id)
         if job is None:
             return error(404, "job_nao_encontrado")
-        body: dict[str, Any] = {"status": job.status, "posicao": position(job), "etapa": job.etapa, "eta_s": eta(job)}
+        body: dict[str, Any] = {"status": job.status, "posicao": position(job), "etapa": job.etapa, "eta_s": eta(job),
+                                "progresso": ({"atual": job.progresso[0], "total": job.progresso[1]}
+                                              if job.progresso and job.status == "running" else None)}
         if job.status == "done":
             body["resultado"] = build_result(job.id, job_dir(job), f"/api/files/jobs/{job.id}")
         if job.erro:

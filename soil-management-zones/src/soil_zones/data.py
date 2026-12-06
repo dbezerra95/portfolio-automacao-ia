@@ -1,6 +1,7 @@
 """Consulta ao catálogo público e leitura das bandas Sentinel-2 L2A."""
 import re
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -160,8 +161,12 @@ def _pick_scenes(items: list, bbox, shape, field: np.ndarray, max_field_cloud: f
 
 def load_scenes(bbox: tuple[float, float, float, float], shape: tuple[int, int], seasons: list[int],
                 window: tuple[str, str], max_field_cloud: float = 0.2, field: np.ndarray | None = None,
-                catalog: Any = None, max_scene_cloud: float = 60, field_geometry: dict | None = None) -> SceneSet:
-    """Busca até seis cenas pouco nubladas por safra, em um único tile MGRS."""
+                catalog: Any = None, max_scene_cloud: float = 60, field_geometry: dict | None = None,
+                on_progress: Callable[[int, int], None] | None = None) -> SceneSet:
+    """Busca até seis cenas pouco nubladas por safra, em um único tile MGRS.
+
+    `on_progress(atual, total)` é chamado antes de ler as cenas de cada safra (a parte lenta).
+    """
     if catalog is None:
         catalog = Client.open(STAC, modifier=planetary_computer.sign_inplace)
     if field is None:
@@ -176,7 +181,9 @@ def load_scenes(bbox: tuple[float, float, float, float], shape: tuple[int, int],
     epsg = None
     stacks, records = [], []
     best_rgb, best_score, rgb_date, best_item = None, -1, "", None
-    for season in seasons:
+    for index, season in enumerate(seasons, start=1):
+        if on_progress is not None:
+            on_progress(index, len(seasons))
         items = [i for i in found[season] if i.properties.get("s2:mgrs_tile") == tile and _covers(i, bbox, field_geometry)]
         accepted = _pick_scenes(items, bbox, shape, field, max_field_cloud)
         if len(accepted) < 2:

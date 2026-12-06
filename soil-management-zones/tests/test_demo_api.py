@@ -340,6 +340,38 @@ def sleeper(conn, workdir, geometry, name):
     time.sleep(30)
 
 
+def season_reporter(conn, workdir, geometry, name):
+    conn.send(("stage", "buscar_imagens", None))
+    conn.send(("stage", "calcular_safras", (2, 3)))
+    conn.send(("ok", None, None))
+
+
+def test_run_in_child_forwards_season_progress(tmp_path):
+    events = []
+    run_in_child(tmp_path, circle(), None, lambda *event: events.append(event), timeout=20, target=season_reporter)
+    assert events == [("buscar_imagens",), ("calcular_safras", (2, 3))]
+
+
+def test_running_job_exposes_season_progress(monkeypatch):
+    gate = threading.Event()
+
+    def reading(workdir, geometry, name, on_stage):
+        on_stage("buscar_imagens")
+        on_stage("calcular_safras", (2, 3))
+        gate.wait(10)
+        shutil.copytree(EXAMPLES / "cristalina", workdir)
+
+    with TestClient(create_app(runner=reading)) as client:
+        job_id = post(client).json()["job_id"]
+        end = time.monotonic() + 5
+        while (body := client.get(f"/api/jobs/{job_id}").json())["progresso"] is None:
+            assert time.monotonic() < end
+        assert body["etapa"] == "calcular_safras" and body["progresso"] == {"atual": 2, "total": 3}
+        gate.set()
+        done = wait(client, job_id)
+        assert done["status"] == "done" and done["progresso"] is None
+
+
 def test_run_in_child_kills_on_timeout(tmp_path):
     stages = []
     start = time.monotonic()
@@ -352,7 +384,11 @@ def test_run_in_child_kills_on_timeout(tmp_path):
 @pytest.fixture
 def fake_scenes(monkeypatch):
     """Planetary Computer boundary replaced by synthetic NDVI: west third persistently lower."""
-    def load_scenes(bbox, shape, seasons, window, max_field_cloud, field, max_scene_cloud, field_geometry):
+    def load_scenes(bbox, shape, seasons, window, max_field_cloud, field, max_scene_cloud, field_geometry,
+                    on_progress=None):
+        for index in range(1, len(seasons) + 1):
+            if on_progress is not None:
+                on_progress(index, len(seasons))
         rows, cols = shape
         stack = np.full((len(seasons), 2, rows, cols), 0.8, dtype=np.float32)
         stack[:, :, :, : cols // 3] = 0.6
@@ -364,8 +400,10 @@ def fake_scenes(monkeypatch):
 
 def test_pipeline_writes_every_output(tmp_path, fake_scenes):
     stages = []
-    run_pipeline(tmp_path / "out", parse_polygon(circle()), "Talhão teste", stages.append)
-    assert stages == list(demo_api.STAGES)
+    run_pipeline(tmp_path / "out", parse_polygon(circle()), "Talhão teste", lambda *event: stages.append(event))
+    # Scene reading is reported per season, so the slow part of the job shows progress.
+    assert stages == [("buscar_imagens",), ("calcular_safras", (1, 3)), ("calcular_safras", (2, 3)),
+                      ("calcular_safras", (3, 3)), ("calcular_safras",), ("persistencia",), ("pontos",)]
     for name in OUTPUTS:
         assert (tmp_path / "out" / name).is_file(), name
     summary = json.loads((tmp_path / "out" / "resumo.json").read_text(encoding="utf-8"))
@@ -382,7 +420,7 @@ def test_pipeline_maps_satellite_failures(monkeypatch, tmp_path, exc, code):
 
     monkeypatch.setattr(cli, "load_scenes", load_scenes)
     with pytest.raises(JobError) as err:
-        run_pipeline(tmp_path / "out", parse_polygon(circle()), None, lambda stage: None)
+        run_pipeline(tmp_path / "out", parse_polygon(circle()), None, lambda *event: None)
     assert err.value.code == code
     if code == "dados_insuficientes":
         assert "menos de duas cenas" in err.value.message
