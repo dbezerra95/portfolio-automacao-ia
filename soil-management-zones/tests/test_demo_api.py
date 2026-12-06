@@ -38,6 +38,8 @@ def demo_env(monkeypatch, tmp_path):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("RESULTS_DIR", str(tmp_path / "results"))
     monkeypatch.setenv("WEB_DIR", str(tmp_path / "no-web"))
+    # Most tests exercise a single hourly slot; the default (3) has its own test.
+    monkeypatch.setenv("IP_JOBS_PER_HOUR", "1")
 
 
 @pytest.fixture
@@ -195,6 +197,15 @@ def test_one_job_per_ip_per_hour(monkeypatch):
         assert post(client, circle(radius_m=300), ip="1.2.3.4, 10.0.0.2").status_code == 202
         clock[0] += 3601
         assert post(client, circle(radius_m=350), ip="10.0.0.1").status_code == 202
+
+
+def test_default_allows_three_jobs_per_ip_per_hour(monkeypatch):
+    monkeypatch.delenv("IP_JOBS_PER_HOUR")
+    monkeypatch.setenv("TRUSTED_PROXY", "1")
+    with TestClient(create_app(runner=copy_runner(), monotonic=lambda: 1000.0)) as client:
+        for radius in (300, 320, 340):
+            assert post(client, circle(radius_m=radius), ip="10.0.0.9").status_code == 202
+        assert post(client, circle(radius_m=360), ip="10.0.0.9").status_code == 429
 
 
 def test_forwarded_for_ignored_without_trusted_proxy():

@@ -20,7 +20,7 @@ services:
       MIN_AREA_HA: "1"
       MAX_VERTICES: "500"
       MAX_BODY_BYTES: "32768"
-      IP_JOBS_PER_HOUR: "1"
+      IP_JOBS_PER_HOUR: "3"
       QUEUE_MAX: "3"
       JOB_TIMEOUT_S: "240"
       JOB_ETA_S: "90"

@@ -301,7 +301,7 @@ def create_app(runner: Runner = default_runner, monotonic: Callable[[], float] =
     max_body = int(env_float("MAX_BODY_BYTES", 32768))
     max_vertices = int(env_float("MAX_VERTICES", 500))
     queue_max = int(env_float("QUEUE_MAX", 3))
-    per_hour = int(env_float("IP_JOBS_PER_HOUR", 1))
+    per_hour = int(env_float("IP_JOBS_PER_HOUR", 3))
     cooldown = env_float("SATELLITE_COOLDOWN_S", 300)
     results_max = int(env_float("RESULTS_MAX", 50))
     results_dir = Path(os.environ.get("RESULTS_DIR", "/tmp/soil-demo")) / "jobs"
