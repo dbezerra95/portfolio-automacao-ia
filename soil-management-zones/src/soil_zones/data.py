@@ -12,7 +12,8 @@ from pystac_client import Client
 from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
 from rasterio.vrt import WarpedVRT
-from shapely.geometry import box, shape as to_shape
+from shapely.geometry import box
+from shapely.geometry import shape as to_shape
 
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
@@ -127,17 +128,17 @@ def select_tile(items_by_season: dict[int, list], bbox: tuple[float, float, floa
 def read_band(href: str, bbox: tuple[float, float, float, float], shape: tuple[int, int]) -> np.ndarray:
     """Lê uma banda reamostrada (vizinho mais próximo) para a grade do talhão."""
     transform = from_bounds(*bbox, shape[1], shape[0])
-    with rasterio.open(href) as src:
-        with WarpedVRT(src, crs="EPSG:4326", transform=transform, width=shape[1], height=shape[0], resampling=Resampling.nearest) as vrt:
-            return vrt.read(1)
+    with rasterio.open(href) as src, WarpedVRT(src, crs="EPSG:4326", transform=transform, width=shape[1],
+                                               height=shape[0], resampling=Resampling.nearest) as vrt:
+        return vrt.read(1)
 
 
 def read_rgb(href: str, bbox: tuple[float, float, float, float], shape: tuple[int, int]) -> np.ndarray:
     """Lê o asset visual (cor real) na grade do talhão."""
     transform = from_bounds(*bbox, shape[1], shape[0])
-    with rasterio.open(href) as src:
-        with WarpedVRT(src, crs="EPSG:4326", transform=transform, width=shape[1], height=shape[0]) as vrt:
-            return np.moveaxis(vrt.read([1, 2, 3]), 0, -1)
+    with rasterio.open(href) as src, WarpedVRT(src, crs="EPSG:4326", transform=transform, width=shape[1],
+                                               height=shape[0]) as vrt:
+        return np.moveaxis(vrt.read([1, 2, 3]), 0, -1)
 
 
 def _pick_scenes(items: list, bbox, shape, field: np.ndarray, max_field_cloud: float):
