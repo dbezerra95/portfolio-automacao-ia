@@ -4,6 +4,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 from .processing import SamplePoint
 
+# Zone colors (zone n uses index (n - 1) % len); shared with the PDF guide so swatches match the map.
+ZONE_COLORS = ((210, 60, 45), (235, 181, 55), (45, 145, 80), (74, 120, 195), (170, 80, 180))
+
 
 def _font(name: str, size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     try:
@@ -13,7 +16,7 @@ def _font(name: str, size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
 
 
 def render(rgb: np.ndarray, index: np.ndarray, zones: np.ndarray, points: list[SamplePoint], out: str, years: list[int]) -> None:
-    colors = np.array([[210, 60, 45], [235, 181, 55], [45, 145, 80], [74, 120, 195], [170, 80, 180]], dtype=np.uint8)
+    colors = np.array(ZONE_COLORS, dtype=np.uint8)
     font = _font("DejaVuSans.ttf", 19)
     label_font = _font("DejaVuSans-Bold.ttf", 25)
     overlay = rgb.copy().astype(float)

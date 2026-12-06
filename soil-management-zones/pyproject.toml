@@ -12,13 +12,18 @@ dependencies = [
     "planetary-computer",
     "shapely>=2.2.0",
     "pyshp>=3.1.11",
+    "weasyprint>=70.0",
 ]
 
 [project.scripts]
 soil-zones = "soil_zones.cli:main"
+soil-zones-guide = "soil_zones.report:main"
 
 [dependency-groups]
-dev = ["pytest"]
+dev = [
+    "pypdf>=7.3.0",
+    "pytest",
+]
 
 [build-system]
 requires = ["hatchling"]

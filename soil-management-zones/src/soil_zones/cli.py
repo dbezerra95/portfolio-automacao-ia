@@ -22,6 +22,7 @@ from .processing import (
     zone_season_means,
 )
 from .rendering import render
+from .report import GuideCapacityError, write_guide
 
 M_PER_DEG_LAT = 110574
 M_PER_DEG_LON_EQUATOR = 111320
@@ -85,6 +86,10 @@ def main() -> None:
                         help="Distância mínima das subamostras até o limite da zona, em metros")
     parser.add_argument("--min-persistence", type=float, default=2 / 3,
                         help="Fração das safras em que duas zonas vizinhas precisam diferir (0 a 1)")
+    parser.add_argument("--pdf", action="store_true",
+                        help="Também gera guia-amostragem.pdf (Guia de Amostragem, 2 páginas A4)")
+    parser.add_argument("--field-name", help="Nome do talhão exibido no guia (opcional)")
+    parser.add_argument("--municipality", help="Município/UF exibido no guia (opcional)")
     args = parser.parse_args()
     if args.seasons < 1 or args.k < 1 or args.subsamples < 1:
         parser.error("--seasons, --k e --subsamples devem ser positivos")
@@ -110,9 +115,11 @@ def main() -> None:
         except ValueError as exc:
             parser.error(f"--window: {exc}")
         window, window_label = (parts[0], parts[1]), f"personalizada: {parts[0]} a {parts[1]}"
+        crop = None
     else:
         window = CROP_WINDOWS[args.crop]
         window_label = f"{args.crop}: {window[0]} a {window[1]}"
+        crop = args.crop
     geo = json.loads(args.field.read_text(encoding="utf-8"))
     if geo.get("type") == "FeatureCollection" and len(geo.get("features", [])) == 1:
         geometry = geo["features"][0]["geometry"]
@@ -188,14 +195,18 @@ def main() -> None:
         center_info = {"lon": round(float(lon), 7), "lat": round(float(lat), 7),
                        "origem": "informado" if isinstance(args.pivot_center, tuple) else "ajuste de círculo"}
     summary = {"fonte": "Sentinel-2 L2A / Microsoft Planetary Computer", "janela_safra": window_label, "tile_mgrs": loaded.tile, "epsg": loaded.epsg,
-               "diferenca_minima_zonas": args.min_zone_delta,
+               "cultura": crop, "diferenca_minima_zonas": args.min_zone_delta,
                "persistencia": {"safras": len(years), "safras_exigidas": required_seasons(len(years), args.min_persistence)},
                "centro_pivo": center_info, "safras": records,
                "data_cor_real": rgb_date, "resolucao_m": pixel_size, "area_poligono_ha": round(area_ha, 2),
                "area_talhao_ha": round(int(field.sum()) * pixel_ha, 2),
                "area_mapeada_ha": round(total * pixel_ha, 2), "zonas": zone_summary,
                "amostragem": {"subamostras_por_zona": args.subsamples, "distancia_borda_m": args.subsample_edge_m},
-               "pontos_coleta": len(points)}
+               "pontos_coleta": len(points),
+               "parametros": {"nuvem_max_talhao": args.max_field_cloud, "nuvem_max_cena_pct": args.max_scene_cloud,
+                              "borda_talhao_m": args.edge_buffer_m,
+                              "raio_centro_m": args.center_radius_m if center is not None else None},
+               "talhao": {"nome": args.field_name, "municipio": args.municipality}}
     notices = [n for n in (uniform_notice(args.k, len(zone_summary), args.min_zone_delta),) if n]
     if len(years) == 1:
         notices.append("Apenas uma safra: persistência das zonas não avaliada.")
@@ -206,4 +217,9 @@ def main() -> None:
     (args.out / "resumo.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     attributes = {z["zona"]: {"area_ha": z["area_ha"], "ndvi_rel": z["ndvi_relativo_medio"]} for z in zone_summary}
     export_all(args.out, zone_features(zones, transform, attributes), point_features(points, transform, pixel_size))
+    if args.pdf:
+        try:
+            write_guide(args.out, summary)
+        except GuideCapacityError as exc:
+            parser.exit(1, f"Erro ao gerar o guia em PDF: {exc}\n")
     print(f"{len(zone_summary)} zonas, {len(points)} subamostras; {total * pixel_ha:.1f} ha mapeados em {args.out}")
