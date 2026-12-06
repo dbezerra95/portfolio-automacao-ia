@@ -151,14 +151,12 @@ export function installMockFetch(urlParams) {
       if (step === 3) {
         return jsonResponse({ status: "running", posicao: 0, etapa: "buscar_imagens", eta_s: 52 });
       }
-      if (step === 4) {
-        return jsonResponse({ status: "running", posicao: 0, etapa: "calcular_safras", eta_s: 36 });
-      }
-      if (step === 5) {
-        return jsonResponse({ status: "running", posicao: 0, etapa: "persistencia", eta_s: 18 });
-      }
-      if (step === 6) {
-        return jsonResponse({ status: "running", posicao: 0, etapa: "pontos", eta_s: 8 });
+      // Like the real server: reading each season is the slow part; the last steps take under a second.
+      if (step >= 4 && step <= 6) {
+        return jsonResponse({
+          status: "running", posicao: 0, etapa: "calcular_safras", eta_s: 40 - (step - 4) * 14,
+          progresso: { atual: step - 3, total: 3 }
+        });
       }
 
       const resultFile = RESULT_FILES[job.scenario] || RESULT_FILES["3zones"];
@@ -166,8 +164,9 @@ export function installMockFetch(urlParams) {
       return jsonResponse({
         status: "done",
         posicao: 0,
-        etapa: "pontos",
+        etapa: null,
         eta_s: 0,
+        progresso: null,
         resultado
       });
     }
