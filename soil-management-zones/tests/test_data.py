@@ -154,6 +154,15 @@ def test_load_scenes_uses_window_and_drops_field_cloud(fake_reads, field_mask):
     assert result.scenes.shape[0] == 2
 
 
+def test_load_scenes_reports_progress_per_season(fake_reads, field_mask):
+    items = [make_item(f"a{i}", f"2023-01-{10 + i}") for i in range(3)] + \
+            [make_item(f"b{i}", f"2024-01-{10 + i}") for i in range(3)]
+    progress = []
+    data.load_scenes(BBOX, SHAPE, [2023, 2024], ("12-01", "02-28"), field=field_mask, catalog=FakeCatalog(items),
+                     on_progress=lambda current, total: progress.append((current, total)))
+    assert progress == [(1, 2), (2, 2)]
+
+
 def test_load_scenes_requires_two_clean_scenes(fake_reads, field_mask):
     items = [make_item("a0", "2023-01-10"), make_item("a1", "2023-01-11")]
     fake_reads.add("a0")
