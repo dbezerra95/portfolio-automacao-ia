@@ -6,14 +6,25 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request as HTTPRequest
+from fastapi import FastAPI, HTTPException
+from fastapi import Request as HTTPRequest
 from llm_budget import BudgetError, BudgetExceeded, Meter, meter_from_env
 from pydantic import BaseModel, Field
 from starlette.responses import JSONResponse, PlainTextResponse
 
-from qualifier.core import INPUT_HANDOFF, Message, Result, conversation_step, prompt_parts
+from qualifier.agro import parse_area, parse_location
+from qualifier.core import (
+    INPUT_HANDOFF,
+    PROFILES,
+    Message,
+    Result,
+    conversation_step,
+    get_profile,
+    prompt_parts,
+)
 from qualifier.limits import Limits, LimitsMiddleware
 
 # Every LLM call is metered in this llm-budget scope (cap per monthly cycle).
@@ -103,6 +114,17 @@ class DemoProvider:
             if amount:
                 number = Decimal(amount[1].replace(".", "").replace(",", "."))
                 value = format(number * (1000 if amount[2] else 1), "f").replace(".", ",")
+        elif field == "area_ha":
+            area = re.search(r"\d[\d.,]*(?:\s*mil\b)?(?:\s*(?:ha|hectares?)\b)?", text, re.IGNORECASE)
+            if area and parse_area(area[0]) is not None:
+                value = area[0]
+        elif field == "location":
+            place = re.search(r"([A-ZÀ-Ý][^\W\d_]*(?:\s+(?:d[aeo]s?\s+)?[A-ZÀ-Ý][^\W\d_]*)*)\s*(?:/|-|,)\s*([A-Za-z]{2})\b", text)
+            if place and parse_location(f"{place[1]}/{place[2]}"):
+                value = f"{place[1]}/{place[2]}"
+        elif field in {"crop", "client_type", "need", "rural_credit", "urgency"}:
+            # Agro choices: the schema maps keywords in the answer to a closed set of values.
+            value = text or None
         elif field == "channel":
             channel = re.search(r"\b(whats\s?app|e-?mail|telefone)\b", text, re.IGNORECASE)
             if channel:
@@ -110,14 +132,21 @@ class DemoProvider:
         return json.dumps({field: value} if value is not None else {}, ensure_ascii=False)
 
 
+ProfileName = Literal["legal", "agro"]
+assert set(ProfileName.__args__) == set(PROFILES)
+
+
 class Request(BaseModel):
     history: list[Message] = Field(default_factory=list, max_length=20)
     message: str = Field(min_length=1, max_length=1000)
+    # Lead schema; omitted -> LEAD_PROFILE from the environment ("legal" by default).
+    profile: ProfileName | None = None
 
 
 def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
     app = FastAPI()
     llm_enabled = os.environ.get("LLM_ENABLED", "false").lower() == "true"
+    default_profile = get_profile()  # fails fast on an unknown LEAD_PROFILE
     limits = Limits(clock)
     metrics = Metrics()
     app.state.limits = limits
@@ -149,7 +178,8 @@ def create_app(clock: Callable[[], datetime] | None = None) -> FastAPI:
         metrics.add("requests")
         try:
             provider = OpenAIProvider() if llm_enabled else DemoProvider()
-            result = conversation_step(request.history, request.message, provider)
+            profile = get_profile(request.profile) if request.profile else default_profile
+            result = conversation_step(request.history, request.message, provider, profile)
         except BudgetError:
             metrics.add("budget_refused")
             raise

@@ -7,7 +7,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from qualifier.api import BUDGET_EXHAUSTED, BUDGET_SCOPE, BUDGET_UNAVAILABLE, chat_meter, create_app
+from qualifier.api import (
+    BUDGET_EXHAUSTED,
+    BUDGET_SCOPE,
+    BUDGET_UNAVAILABLE,
+    chat_meter,
+    create_app,
+)
 from qualifier.core import DEMO_NOTICE, prompt_parts
 
 CANARY = "Zebulon Quixadá"  # lead text that must never be written anywhere
@@ -115,7 +121,7 @@ def test_lead_text_is_never_persisted(llm_env, llm_http, tmp_path, caplog, capfd
                     {"role": "assistant", "content": result["reply"], "field": result["next_field"]}]
     assert result["lead"]["name"] == CANARY  # it was processed, just not stored
 
-    needles = [CANARY.encode(), CANARY.encode("utf-16-le"), "Quixad".encode()]
+    needles = [CANARY.encode(), CANARY.encode("utf-16-le"), b"Quixad"]
     files = [p for p in tmp_path.rglob("*") if p.is_file()]
     assert any(p.name == "budget.db" for p in files)
     for path in files:

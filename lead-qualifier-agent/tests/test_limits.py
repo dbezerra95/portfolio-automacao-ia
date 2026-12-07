@@ -1,7 +1,7 @@
 import asyncio
 import json
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -99,7 +99,7 @@ def test_demo_input_guard():
 
 def test_rate_limit_and_last_forwarded_ip(monkeypatch):
     monkeypatch.setenv("TRUSTED_PROXY", "1")
-    now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 5, 12, tzinfo=UTC)
     client = TestClient(create_app(clock=lambda: now))
     headers = {"X-Forwarded-For": "spoofed, 192.0.2.1"}
     for _ in range(20):
@@ -123,7 +123,7 @@ def test_forwarded_header_ignored_without_trust(monkeypatch):
 
 def test_daily_cap_resets_at_sao_paulo_midnight(monkeypatch):
     monkeypatch.setenv("DAILY_CAP", "1")
-    now = datetime(2026, 12, 6, 2, 59, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 6, 2, 59, tzinfo=UTC)
     client = TestClient(create_app(clock=lambda: now))
     assert client.post("/qualify", json={"message": "Ana"}).status_code == 200
     response = client.post("/qualify", json={"message": "Ana"})
@@ -227,7 +227,7 @@ def test_demo_header_on_unhandled_error():
 
 
 def test_sliding_window_keeps_recent_requests():
-    now = datetime(2026, 12, 5, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 5, 12, tzinfo=UTC)
     client = TestClient(create_app(clock=lambda: now))
     assert client.post("/qualify", json={"message": "Ana"}).status_code == 200
     now += timedelta(seconds=30)

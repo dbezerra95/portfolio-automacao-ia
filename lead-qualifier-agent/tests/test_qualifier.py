@@ -3,8 +3,16 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+
 from qualifier.api import app
-from qualifier.core import Message, QUESTIONS, SAFE_HANDOFF, conversation_step, guard_output, prompt_parts
+from qualifier.core import (
+    QUESTIONS,
+    SAFE_HANDOFF,
+    Message,
+    conversation_step,
+    guard_output,
+    prompt_parts,
+)
 
 
 class FakeProvider:
@@ -29,7 +37,7 @@ def test_extraction_and_handoff():
     result = conversation_step([], text, FakeProvider())
     assert result.next_field == "channel" and result.reply == QUESTIONS["channel"]
     assert result.lead.name == "Ana Souza" and result.lead.company == "Oficina Horizonte"
-    assert result.lead.debt_amount == Decimal("50000") and result.lead.situation == "cobrança indevida"
+    assert result.lead.debt_amount == Decimal(50000) and result.lead.situation == "cobrança indevida"
     history = [Message(role="user", content=text), Message(role="assistant", content=result.reply, field=result.next_field)]
     result = conversation_step(history, "E-mail", FakeProvider())
     assert result.qualified and result.handoff.channel == "E-mail"

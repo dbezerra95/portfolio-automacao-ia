@@ -16,6 +16,7 @@ services:
       - "127.0.0.1:8102:8000"
     environment:
       LLM_ENABLED: "false"
+      LEAD_PROFILE: ${LEAD_PROFILE:-legal}
       TRUSTED_PROXY: "1"
       RATE_PER_MIN: "20"
       DAILY_CAP: "500"
