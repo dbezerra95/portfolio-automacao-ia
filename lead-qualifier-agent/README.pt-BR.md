@@ -39,6 +39,24 @@ flowchart LR
 - Nenhum texto do lead é persistido: nem log, nem DB, nem arquivo. O llm-budget grava só valores e um rótulo fixo; `GET /metrics` expõe contadores agregados em memória (requisições, qualificados, encaminhamentos, entradas rejeitadas, recusas de orçamento, erros do provider). Um teste roda uma conversa e varre todo arquivo e log gravado procurando o texto.
 - O histórico é fornecido pelo integrador; a API não persiste dados pessoais. Para cada extração, envia ao modelo apenas uma mensagem do lead e os nomes dos campos ainda ausentes, sem o restante do histórico.
 
+## Perfil agro
+
+Um segundo schema de lead para funis do agronegócio (revendas, consultores agronômicos, cooperativas). Selecione por requisição com `"profile": "agro"` no `POST /qualify`, ou para o serviço inteiro com `LEAD_PROFILE=agro`; o padrão continua `legal`, sem mudança.
+
+| Campo | Valores |
+|---|---|
+| `name` | nome da pessoa |
+| `crop` (cultura) | `soybean` (soja), `corn` (milho), `coffee` (café), `cotton` (algodão), `livestock` (pecuária), `other` (outra) |
+| `area_ha` | hectares, maior que 0 e até 1.000.000 (`1.200`, `2 mil ha`) |
+| `location` | `Município/UF` com UF válida (`Sorriso/MT`) |
+| `client_type` | `producer` (produtor), `agronomic_consultant` (consultor agronômico), `cooperative` (cooperativa), `reseller` (revenda) |
+| `need` | `soil_sampling` (amostragem de solo), `satellite_monitoring` (monitoramento por satélite), `rural_credit` (crédito rural), `other` |
+| `rural_credit` | `has` (tem), `none` (não tem), `planning` (pretende); só a situação: valores, bancos e contas não são pedidos nem guardados |
+| `urgency` | `immediate` (imediata), `this_season` (nesta safra), `next_season` (próxima safra), `no_deadline` (sem prazo) |
+| `channel` | WhatsApp, E-mail ou Telefone |
+
+Todo valor é normalizado para um conjunto fechado ou um número limitado, então o registro do lead nunca carrega texto livre. As mesmas defesas valem: tentativas de injeção não chegam ao modelo, a saída precisa ser um objeto JSON só com os campos ausentes, e perguntas sobre preço, juros, aprovação de crédito ou dose de insumo recebem encaminhamento seguro para um consultor.
+
 <details>
 <summary>Detalhes técnicos: stack, como rodar e testes</summary>
 
@@ -58,7 +76,7 @@ uv run pytest -q
 ```
 Os testes usam provedor fictício e não acessam a rede.
 
-Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED` e as variáveis do llm-budget (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
+Variáveis em `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED`, `LEAD_PROFILE` (`legal` ou `agro`) e as variáveis do llm-budget (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
 </details>
 
 ## Rodar com Docker (modo demo)
