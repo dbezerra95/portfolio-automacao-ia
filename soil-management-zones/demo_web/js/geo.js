@@ -1,4 +1,6 @@
-// Utilidades geoespaciais e formatação numérica pt-BR
+// Utilidades geoespaciais e formatação numérica por idioma
+
+import { getLang } from "./i18n.js";
 
 const EARTH_RADIUS_M = 6371008.8; // Raio médio autálico WGS84
 const DEG_TO_RAD = Math.PI / 180;
@@ -90,7 +92,8 @@ export function collectCoords(geojson) {
 export function formatNumber(val, decimals = 2) {
   const num = Number(val);
   if (!Number.isFinite(num)) return "0";
-  return num.toFixed(decimals).replace(".", ",");
+  const formatted = num.toFixed(decimals);
+  return getLang() === "pt-BR" ? formatted.replace(".", ",") : formatted;
 }
 
 export function formatHa(val, decimals = 1) {

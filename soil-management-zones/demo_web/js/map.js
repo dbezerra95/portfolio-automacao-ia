@@ -1,6 +1,7 @@
 // Palco de mapa MapLibre GL com ESRI World Imagery, desenho de polígono e camadas de resultado
 
 import { collectCoords, extractPolygonGeometry, formatNumber } from "./geo.js";
+import { t } from "./i18n.js";
 
 const EMPTY_FC = { type: "FeatureCollection", features: [] };
 
@@ -34,6 +35,7 @@ export class DemoMap {
     this.drawClosed = false;
     this.drawCoords = [];
     this.activePopup = null;
+    this.activePopupData = null;
     this.pendingAction = null;
 
     this.map = new window.maplibregl.Map({
@@ -209,23 +211,17 @@ export class DemoMap {
       const f = e.features?.[0];
       if (!f) return;
       const p = f.properties || {};
-      const [lon, lat] = f.geometry.coordinates;
-      const numLabel = p.label || p.subamostra;
-      const distLine =
-        p.dist_borda !== undefined && p.dist_borda !== null
-          ? `<br><span style="color:#96ad9d;">Distância da borda: ${formatNumber(p.dist_borda, 1)} m</span>`
-          : "";
-      const subLine =
-        p.subamostra && String(p.subamostra) !== String(numLabel)
-          ? ` (subamostra ${p.subamostra})`
-          : "";
-      const html = `<strong>Ponto ${numLabel} (Zona ${p.zona})${subLine}</strong><br>
-        <span class="mono" style="color:#c0cfc4;">${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</span>${distLine}`;
+      const coords = f.geometry.coordinates;
       this.clearPopup();
+      this.activePopupData = { properties: p, coords };
       this.activePopup = new window.maplibregl.Popup({ offset: 14 })
-        .setLngLat([lon, lat])
-        .setHTML(html)
+        .setLngLat(coords)
+        .setHTML(this._buildPointPopupHtml(p, coords))
         .addTo(this.map);
+      this.activePopup.on("close", () => {
+        this.activePopup = null;
+        this.activePopupData = null;
+      });
     });
 
     this.map.on("click", (e) => {
@@ -262,11 +258,34 @@ export class DemoMap {
     });
   }
 
+  _buildPointPopupHtml(p, coords) {
+    const [lon, lat] = coords;
+    const numLabel = p.label || p.subamostra;
+    const distLine =
+      p.dist_borda !== undefined && p.dist_borda !== null
+        ? `<br><span style="color:#96ad9d;">${t("map.popupDistBorder", { dist: formatNumber(p.dist_borda, 1) })}</span>`
+        : "";
+    const subLine =
+      p.subamostra && String(p.subamostra) !== String(numLabel)
+        ? t("map.popupSubsample", { sub: p.subamostra })
+        : "";
+    return `<strong>${t("map.popupPoint", { num: numLabel, zone: p.zona })}${subLine}</strong><br>
+      <span class="mono" style="color:#c0cfc4;">${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)}</span>${distLine}`;
+  }
+
+  refreshPopup() {
+    if (!this.activePopup || !this.activePopupData) return;
+    this.activePopup.setHTML(
+      this._buildPointPopupHtml(this.activePopupData.properties, this.activePopupData.coords)
+    );
+  }
+
   clearPopup() {
     if (this.activePopup) {
       this.activePopup.remove();
       this.activePopup = null;
     }
+    this.activePopupData = null;
   }
 
   getFitPadding() {
