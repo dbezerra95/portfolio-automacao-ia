@@ -12,6 +12,19 @@ Projetos práticos de automação, integração de sistemas e IA com supervisão
 - Aplicação de IA em atendimento, triagem e análise, com decisões humanas quando necessário.
 - Engenharia com testes automatizados, integração de sistemas e CI.
 
+## Demos ao vivo
+
+Rodando em público, sem cadastro. As três últimas abrem uma página interativa da API no navegador. Cada demo tem limite de uso para continuar gratuita e estável.
+
+| Demo | O que dá para fazer | Código |
+| --- | --- | --- |
+| [Zonas de manejo](https://demo-agro.dbctech.tech) | Escolha um pivô real ou desenhe um talhão: receba zonas de manejo de 3 safras de imagem de satélite, pontos de amostragem composta de solo e um guia de campo de 2 páginas (PDF, GeoJSON, KML, shapefile). | [soil-management-zones](soil-management-zones/README.md) |
+| [RAG de normas](https://demo-rag.dbctech.tech) | Pela página interativa da API, pergunte sobre as leis de previdência complementar: a resposta cita o artigo, ou recusa quando não há texto que sustente. | [rag-normativos](rag-normativos/README.md) |
+| [Qualificação de leads](https://demo-lead.dbctech.tech) | Pela página interativa da API, mande mensagens como um interessado: o agente pergunta só o que falta e nunca guarda o texto da conversa. | [lead-qualifier-agent](lead-qualifier-agent/README.md) |
+| [Conciliação com sistema legado](https://demo-rpa.dbctech.tech) | Pela página interativa da API, rode um robô que compara registros com um sistema sem API e aponta as diferenças. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) |
+
+Outras demos públicas do mesmo trabalho: [centro de comando de agentes de IA](https://agentes.dbctech.tech) (replay em 3D com dados sintéticos), [diagnóstico de segurança de software](https://picket.dbctech.tech) (relatório real anonimizado) e [AI Radar](https://radar.dbctech.tech) (curadoria diária de novidades de IA).
+
 ## Projetos
 
 | Projeto | Em uma frase | Ver |
