@@ -1,20 +1,20 @@
-# Portfolio: Automation and Applied AI
+# Applied AI and Automation Portfolio
 
 **English** | [Português](README.pt-BR.md)
 
-Practical projects in automation, systems integration and AI with human oversight.
-
 ![CI](https://github.com/dbezerra95/portfolio-automacao-ia/actions/workflows/ci.yml/badge.svg)
 
-## What this repository demonstrates
+Production-style automation and AI systems, rebuilt as tested replicas of real projects. Each one solves a concrete operational problem, keeps a human in charge of decisions and runs with guardrails on cost, data and failure.
 
-- Process automation and data collection with verifiable results.
-- AI applied to customer service, triage and analysis, with human decisions where needed.
-- Engineering with automated tests, systems integration and CI.
+## At a glance
 
-## Live demos
+- **12 packages**, each with its own test suite, run on every change by CI.
+- **4 public demos** you can try now, no sign-up.
+- **AI only where it pays off:** one pipeline sends just the low-confidence cases to an LLM; four projects use no LLM at all.
+- **Hard cost control:** model calls in the public demos go through a monthly USD cap that fails closed.
+- **No client code, data or names:** synthetic or public data only.
 
-Running in public, no sign-up. The last three open an interactive API page in the browser. Each demo has usage limits so it stays free and stable.
+## Try it in two minutes
 
 | Demo | What you can do | Code |
 | --- | --- | --- |
@@ -23,11 +23,25 @@ Running in public, no sign-up. The last three open an interactive API page in th
 | [Lead qualification](https://demo-lead.dbctech.tech) | Through the interactive API page, send messages as a prospect: the agent asks only for what is missing and never stores the conversation text. | [lead-qualifier-agent](lead-qualifier-agent/README.md) |
 | [Legacy reconciliation](https://demo-rpa.dbctech.tech) | Through the interactive API page, run a robot that compares records against a system without an API and flags differences. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) |
 
-More public demos from the same work: [AI agents command center](https://agentes.dbctech.tech) (3D replay with synthetic data), [software security assessment](https://picket.dbctech.tech) (real anonymized report) and [AI Radar](https://radar.dbctech.tech) (daily curated AI news).
+Related showcases from the same work: [AI agents command center](https://agentes.dbctech.tech) (3D replay with synthetic data), [software security assessment](https://picket.dbctech.tech) (real anonymized report) and [AI Radar](https://radar.dbctech.tech) (daily curated AI news).
 
-## Projects
+## Highlights
 
-| Project | In one sentence | View |
+**Classification at scale, LLM only where needed** ([spark-ai-cascade](spark-ai-cascade/README.md))
+The original project classified 28.4 million company records with Spark on a desktop. A Spark ML model resolves the confident cases and only the rest goes to an LLM. Measured on the original test set: baseline 23.8%, Spark ML 71.7%; on the subset compared with an LLM, zero-shot LLM 54.9%, Spark ML 59.8%, LLM with Spark context 63.9%.
+
+**Satellite-based soil sampling with an honest method** ([soil-management-zones](soil-management-zones/README.md))
+Zones must persist across seasons, uniform fields get a single composite sample instead of an artificial split, and every run produces an auditable summary of the scenes used. Live with three real pivots.
+
+**Agents that cannot overspend or leak** ([lead-qualifier-agent](lead-qualifier-agent/README.md), [llm-budget](llm-budget/README.md))
+Prompt-injection defense, schema-validated output, no persistence of conversation text, and a monthly USD cap enforced before each call.
+
+**Automation without an API** ([rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md), [judicial-monitor](judicial-monitor/README.md))
+Reads legacy screens and public court systems by case number, with idempotent state, failure alerts and an audit trail. The bot only reads; people decide.
+
+## Project catalog
+
+| Project | In one sentence | Code |
 | --- | --- | --- |
 | Instagram auto reply | Replies privately to comments containing a keyword. | [instagram-auto-reply](instagram-auto-reply/README.md) |
 | Legacy reconciliation | Compares payroll contributions with a system without an API and highlights differences for review. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) |
@@ -40,9 +54,18 @@ More public demos from the same work: [AI agents command center](https://agentes
 | AI radar | Collects and summarizes unseen news from public sources. | [ai-radar](ai-radar/README.md) |
 | Regulations RAG | Answers questions in Portuguese about LC 108/2001 and LC 109/2001, Brazilian complementary laws on pension funds, citing the article and declining when no supporting text is found. | [rag-normativos](rag-normativos/README.md) |
 | Management zones | Identifies vegetation differences and suggests soil sampling points. | [soil-management-zones](soil-management-zones/README.md) |
+| LLM budget guard | Reserves the worst-case cost before each model call and settles the real cost after, with a hard monthly cap in USD that survives restarts. | [llm-budget](llm-budget/README.md) |
 
+## Engineering standards
 
-## Court and Public Data Integrations
+- **Tests and CI** on every package; fixes ship with a regression test.
+- **Human oversight** at every decision point, with handoff for review.
+- **Resilience:** provider fallback, timeouts, queues and rate limits on public demos.
+- **Idempotent data collection** with change detection, no duplicates.
+- **Data protection:** only the minimum reaches a model; personal data is masked in customer service flows and conversation text is never stored in lead qualification.
+
+<details>
+<summary><b>Public data and court integrations</b></summary>
 
 | Source | What is queried | How | Where |
 | --- | --- | --- | --- |
@@ -58,7 +81,10 @@ More public demos from the same work: [AI agents command center](https://agentes
 
 All integrations use public endpoints, without a lawyer's login or digital certificate, and query by case number, never by person.
 
-## AI Governance by Project
+</details>
+
+<details>
+<summary><b>AI governance by project</b> (risk, human decision point, data sent to a model, auditing)</summary>
 
 | Project | Risk level (low/medium/high, self-assessed) | Human decision point | Data sent to an external LLM | Logging/auditing |
 | --- | --- | --- | --- | --- |
@@ -75,42 +101,12 @@ All integrations use public endpoints, without a lawyer's login or digital certi
 
 Classification is inspired by public policies on AI use (risk, human oversight, inventory); it is a self-assessment, not a certification.
 
-## Requirements
+</details>
 
-| Requirement | Where to look |
-| --- | --- |
-| Automation and RPA | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md), [rpa-collectors](rpa-collectors/README.md), [judicial-monitor](judicial-monitor/README.md) |
-| APIs and integration | [instagram-auto-reply](instagram-auto-reply/README.md), [judicial-monitor](judicial-monitor/README.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.md), [lead-qualifier-agent](lead-qualifier-agent/README.md) |
-| Practical AI | Structured extraction in [lead-qualifier-agent](lead-qualifier-agent/README.md), [spark-ai-cascade](spark-ai-cascade/README.md), [llm-router](llm-router/README.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.md) |
-| Architecture and databases | [spark-ai-cascade](spark-ai-cascade/README.md), [rpa-collectors](rpa-collectors/README.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.md) |
-| Good practices and avoiding over-engineering | [spark-ai-cascade](spark-ai-cascade/README.md): LLM only where worthwhile; [llm-router](llm-router/README.md) |
-| Monitoring and improvement | JSONL auditing in [whatsapp-ai-agent](whatsapp-ai-agent/README.md), [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) and [judicial-monitor](judicial-monitor/README.md); failure alerts in [ai-radar](ai-radar/README.md) and [judicial-monitor](judicial-monitor/README.md) |
+## Run locally
 
-## Principles
-
-- Human oversight wherever decisions are involved, with handoff for review.
-- Fallback and resilience against provider and delivery failures.
-- Idempotent collection, with record identification and change detection.
-- Fictitious or public data, with no real personal data.
-
-```mermaid
-flowchart LR
-    A[Data input] --> B[Automation and bots]
-    B --> C[AI with guardrails]
-    C --> D[Human]
-    D --> E[Systems and delivery]
-```
-
-## How to run
-
-In each project, run `uv sync` and `uv run pytest -q`. See its README to run features and configure integrations.
-
-## How to regenerate the images
-
-From the root, run `uv run --with rich --with playwright python scripts/make_screenshots.py`; if needed, install the browser with `uv run --with playwright playwright install chromium`. The Swagger page uses resources loaded from the internet. For the legacy system screen, run `uv run python scripts/make_screenshot.py` inside `rpa-legacy-reconciliation/`, with the `pt_BR.UTF-8` locale installed on the system.
+In any package: `uv sync` then `uv run pytest -q`. Each package README explains its features and configuration. To regenerate the screenshots, see `scripts/make_screenshots.py`.
 
 ## About
 
-AI Engineer with a data engineering background, focused on process automation. Based in Brazil (UTC-3), available for remote work.
-
-Simplified, rewritten replicas of real projects in production. No client code, data or names were reused.
+Built by [Daniel Bezerra](https://github.com/dbezerra95), AI engineer with a data engineering backbone, focused on process automation. Based in Brazil (UTC-3), working remotely. Case studies at [portfolio.dbctech.com.br](https://portfolio.dbctech.com.br).
