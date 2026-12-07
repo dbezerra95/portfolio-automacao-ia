@@ -12,6 +12,19 @@ Practical projects in automation, systems integration and AI with human oversigh
 - AI applied to customer service, triage and analysis, with human decisions where needed.
 - Engineering with automated tests, systems integration and CI.
 
+## Live demos
+
+Running in public, no sign-up. The last three open an interactive API page in the browser. Each demo has usage limits so it stays free and stable.
+
+| Demo | What you can do | Code |
+| --- | --- | --- |
+| [Soil management zones](https://demo-agro.dbctech.tech) | Pick a real center pivot or draw a field: get management zones from 3 seasons of satellite imagery, composite soil sampling points and a 2-page field guide (PDF, GeoJSON, KML, shapefile). | [soil-management-zones](soil-management-zones/README.md) |
+| [Regulations RAG](https://demo-rag.dbctech.tech) | Through the interactive API page, ask about Brazilian pension fund law: the answer cites the article, or declines when no supporting text exists. | [rag-normativos](rag-normativos/README.md) |
+| [Lead qualification](https://demo-lead.dbctech.tech) | Through the interactive API page, send messages as a prospect: the agent asks only for what is missing and never stores the conversation text. | [lead-qualifier-agent](lead-qualifier-agent/README.md) |
+| [Legacy reconciliation](https://demo-rpa.dbctech.tech) | Through the interactive API page, run a robot that compares records against a system without an API and flags differences. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) |
+
+More public demos from the same work: [AI agents command center](https://agentes.dbctech.tech) (3D replay with synthetic data), [software security assessment](https://picket.dbctech.tech) (real anonymized report) and [AI Radar](https://radar.dbctech.tech) (daily curated AI news).
+
 ## Projects
 
 | Project | In one sentence | View |
