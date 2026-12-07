@@ -8,8 +8,8 @@ from qualifier.api import create_app
 from qualifier.core import (
     INPUT_REJECTED,
     LEAD_CLOSE,
-    Message,
     QUESTIONS,
+    Message,
     build_prompt,
     conversation_step,
     looks_like_injection,

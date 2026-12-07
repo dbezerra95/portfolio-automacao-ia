@@ -39,6 +39,24 @@ flowchart LR
 - No lead text is persisted: no logs, DB or files. The llm-budget store records amounts and a fixed label only; `GET /metrics` exposes in-memory aggregate counters (requests, qualified, handoffs, rejected inputs, budget refusals, provider errors). A test runs a conversation and scans every written file and log for the text.
 - History is supplied by the integrator; the API does not persist personal data. Each extraction sends the model only one lead message and the names of missing fields, without the rest of the history.
 
+## Agro profile
+
+A second lead schema for agribusiness funnels (resellers, agronomic consultants, cooperatives). Select it per request with `"profile": "agro"` in `POST /qualify`, or for the whole service with `LEAD_PROFILE=agro`; the default stays `legal`, unchanged.
+
+| Field | Values |
+|---|---|
+| `name` | person name |
+| `crop` | `soybean`, `corn`, `coffee`, `cotton`, `livestock`, `other` |
+| `area_ha` | hectares, greater than 0 and at most 1,000,000 (`1.200`, `2 mil ha`) |
+| `location` | `Município/UF` with a valid Brazilian state (`Sorriso/MT`) |
+| `client_type` | `producer`, `agronomic_consultant`, `cooperative`, `reseller` |
+| `need` | `soil_sampling`, `satellite_monitoring`, `rural_credit`, `other` |
+| `rural_credit` | `has`, `none`, `planning` (status only: no amounts, banks or account data are asked for or stored) |
+| `urgency` | `immediate`, `this_season`, `next_season`, `no_deadline` |
+| `channel` | WhatsApp, E-mail or Telephone |
+
+Every value is normalized to a closed set or a bounded number, so the lead record never carries free text. The same defenses apply: injection attempts never reach the model, the output must be a JSON object with only the missing fields, and questions about prices, interest rates, credit approval or input dosages get a safe handoff to a consultant. The visitor-facing questions are in Portuguese, the audience of the demo.
+
 <details>
 <summary>Technical details: stack, setup and tests</summary>
 
@@ -58,7 +76,7 @@ uv run pytest -q
 ```
 Tests use a mock provider and do not access the network.
 
-Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED` and the llm-budget variables (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
+Variables in `.env.example`: `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_ENABLED`, `LEAD_PROFILE` (`legal` or `agro`) and the llm-budget variables (`LLM_BUDGET_*`, `LLM_PRICE_*`, `LLM_MAX_OUTPUT_TOKENS`).
 </details>
 
 ## Run with Docker (demo mode)

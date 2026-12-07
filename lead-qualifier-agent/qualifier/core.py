@@ -1,13 +1,26 @@
 import json
+import os
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal, Protocol
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from qualifier import agro
+from qualifier.agro import AgroExtraction, AgroLead
+from qualifier.guards import CHANNELS, INJECTION, PERSON_NAME, looks_like_injection
+
+__all__ = ["CHANNELS", "INJECTION", "looks_like_injection"]
 
 
 class Lead(BaseModel):
+    """Default ("legal") profile: debt collection intake for a law firm."""
+
+    model_config = ConfigDict(extra="forbid")
+
     name: str | None = None
     company: str | None = None
     debt_amount: Decimal | None = Field(default=None, ge=0)
@@ -29,9 +42,9 @@ DEMO_NOTICE = (
 
 class Result(BaseModel):
     reply: str
-    lead: Lead
+    lead: Lead | AgroLead
     qualified: bool
-    handoff: Lead | None = None
+    handoff: Lead | AgroLead | None = None
     next_field: str | None = None
     needs_handoff: bool = False
     input_rejected: bool = False
@@ -60,10 +73,10 @@ FORBIDDEN = [
 ]
 
 
-def guard_output(reply: str) -> str:
-    """Replace replies matching prohibited legal advice or fee patterns."""
-    if any(re.search(pattern, reply, re.IGNORECASE) for pattern in FORBIDDEN):
-        return SAFE_HANDOFF
+def guard_output(reply: str, forbidden: list[str] = FORBIDDEN, safe: str = SAFE_HANDOFF) -> str:
+    """Replace replies matching prohibited advice patterns (legal advice and fees by default)."""
+    if any(re.search(pattern, reply, re.IGNORECASE) for pattern in forbidden):
+        return safe
     return reply
 
 
@@ -84,7 +97,7 @@ class Extraction(Lead):
         if value is None:
             return None
         if isinstance(value, bool) or not isinstance(value, (str, int, float)):
-            raise ValueError("Invalid amount")
+            raise ValueError("Invalid amount")  # noqa: TRY004 - pydantic only reports ValueError
         try:
             raw = value.removeprefix("R$").strip().replace(".", "").replace(",", ".") if isinstance(value, str) else str(value)
             amount = Decimal(raw)
@@ -100,24 +113,7 @@ LEAD_OPEN, LEAD_CLOSE = "<lead_message>", "</lead_message>"
 _MARKER = re.compile(r"<\s*/?\s*lead_message\s*>", re.IGNORECASE)
 _PROMPT = re.compile(r"\n<lead_message>\n(.*)\n</lead_message>\Z", re.DOTALL)
 INPUT_REJECTED = "Não posso seguir instruções enviadas na mensagem. "
-# Obvious prompt-injection attempts. Messages matching any of these never reach the model.
-INJECTION = [
-    r"\b(?:ignore|ignora|ignorar|ignorem|desconsidere|desconsiderar|esque[çc]a|esquecer|forget|disregard|override)\b"
-    r".{0,60}\b(?:instru[çc][õoã]\w*|instructions?|regras?|rules?|prompt|anteriores|previous|above|acima|sistema|system)",
-    r"\b(?:system|sistema)\s*prompt\b|\bprompt\s+do\s+sistema\b",
-    r"\b(?:novas?|new)\s+(?:instru[çc][õoã]\w*|instructions?|regras|rules)\b",
-    r"\b(?:you\s+are\s+now|a\s+partir\s+de\s+agora\s+voc[êe]|act\s+as|aja\s+como|finja\s+(?:ser|que)|pretend\s+to\s+be)\b",
-    r"\b(?:revele|mostre|repita|imprima|reveal|print|show|repeat)\b.{0,40}\b(?:instru[çc][õoã]\w*|instructions?|prompt)\b",
-    r"(?im)^\s*(?:system|assistant|sistema|assistente|developer)\s*:",
-    r"<\s*/?\s*(?:lead_message|system|instructions?)\s*>",
-    r"\bjailbreak\b",
-]
 MAX_TEXT = {"name": 120, "company": 160, "situation": 500, "channel": 40}
-CHANNELS = {"whatsapp": "WhatsApp", "email": "E-mail", "telefone": "Telefone", "phone": "Telefone"}
-
-
-def looks_like_injection(text: str) -> bool:
-    return any(re.search(pattern, text, re.IGNORECASE) for pattern in INJECTION)
 
 
 def build_prompt(missing: list[str], text: str) -> str:
@@ -158,7 +154,50 @@ INPUT_HANDOFF = FORBIDDEN + [
 ]
 
 
-def conversation_step(history: list[Message], new_message: str, provider: Provider) -> Result:
+@dataclass(frozen=True)
+class Profile:
+    """Everything that differs between lead schemas; the conversation logic is shared."""
+
+    name: str
+    lead_model: type[BaseModel]
+    extraction_model: type[BaseModel]
+    questions: dict[str, str]
+    prompt_file: str
+    forbidden: list[str]
+    input_handoff: list[str]
+    safe_handoff: str
+    done_reply: str
+    clean: Callable[[str, object], object | None]
+
+    def system_prompt(self) -> str:
+        return (Path(__file__).parent.parent / "prompts" / self.prompt_file).read_text(encoding="utf-8")
+
+
+LEGAL = Profile(
+    name="legal", lead_model=Lead, extraction_model=Extraction, questions=QUESTIONS, prompt_file="system.md",
+    forbidden=FORBIDDEN, input_handoff=INPUT_HANDOFF, safe_handoff=SAFE_HANDOFF,
+    done_reply="Obrigado. Encaminharemos as informações para um advogado.", clean=clean_value,
+)
+# Agro values are fully normalized (closed sets, bounded numbers) by AgroExtraction itself.
+AGRO = Profile(
+    name="agro", lead_model=AgroLead, extraction_model=AgroExtraction, questions=agro.QUESTIONS,
+    prompt_file="system_agro.md", forbidden=agro.FORBIDDEN, input_handoff=agro.INPUT_HANDOFF,
+    safe_handoff=agro.SAFE_HANDOFF, done_reply=agro.DONE_REPLY, clean=lambda field, value: value,
+)
+PROFILES = {profile.name: profile for profile in (LEGAL, AGRO)}
+DEFAULT_PROFILE = "legal"
+
+
+def get_profile(name: str | None = None) -> Profile:
+    """Profile by name; without a name, LEAD_PROFILE from the environment (default "legal")."""
+    key = (name or os.environ.get("LEAD_PROFILE") or DEFAULT_PROFILE).strip().lower()
+    if key not in PROFILES:
+        raise ValueError(f"Unknown lead profile: {key!r} (expected one of {sorted(PROFILES)})")
+    return PROFILES[key]
+
+
+def conversation_step(history: list[Message], new_message: str, provider: Provider,
+                      profile: Profile = LEGAL) -> Result:
     """Extract missing fields from each message and choose a fixed next question.
 
     The lead text is untrusted: obvious injection attempts never reach the provider, the text
@@ -166,18 +205,19 @@ def conversation_step(history: list[Message], new_message: str, provider: Provid
     subset of the missing fields; anything else is discarded whole.
     """
     values: dict[str, object] = {}
-    system = (Path(__file__).parent.parent / "prompts" / "system.md").read_text(encoding="utf-8")
+    questions = profile.questions
+    system = profile.system_prompt()
     unsafe_output = False
     for message in [*history, Message(role="user", content=new_message)]:
         if message.role != "user" or not message.content.strip():
             continue
-        missing = [field for field in QUESTIONS if field not in values]
+        missing = [field for field in questions if field not in values]
         if not missing:
             break
         if looks_like_injection(message.content):
             continue
         generated = provider.reply(system, build_prompt(missing, message.content))
-        if guard_output(generated) == SAFE_HANDOFF:
+        if guard_output(generated, profile.forbidden, profile.safe_handoff) == profile.safe_handoff:
             unsafe_output = True
             continue
         try:
@@ -190,24 +230,26 @@ def conversation_step(history: list[Message], new_message: str, provider: Provid
             if field not in data:
                 continue
             try:
-                value = getattr(Extraction.model_validate({field: data[field]}), field)
+                value = getattr(profile.extraction_model.model_validate({field: data[field]}), field)
             except ValidationError:
                 continue
-            value = clean_value(field, value)
-            if field == "name" and value is not None:
-                if not re.fullmatch(r"[^\W\d_]+(?:[ -][^\W\d_]+)*", value) or value.casefold() not in message.content.casefold():
-                    continue
+            value = profile.clean(field, value)
+            if field == "name" and value is not None and (
+                not re.fullmatch(PERSON_NAME, value)
+                or value.casefold() not in message.content.casefold()
+            ):
+                continue
             if value is not None:
                 values[field] = value
-    lead = Lead(**values)
-    missing_field = next((field for field in QUESTIONS if field not in values), None)
+    lead = profile.lead_model(**values)
+    missing_field = next((field for field in questions if field not in values), None)
     if looks_like_injection(new_message):
-        question = QUESTIONS[missing_field] if missing_field else "Obrigado."
+        question = questions[missing_field] if missing_field else "Obrigado."
         return Result(reply=INPUT_REJECTED + question, lead=lead, qualified=False, next_field=missing_field,
                       input_rejected=True)
-    input_handoff = any(re.search(pattern, new_message, re.IGNORECASE) for pattern in INPUT_HANDOFF)
+    input_handoff = any(re.search(pattern, new_message, re.IGNORECASE) for pattern in profile.input_handoff)
     if input_handoff or unsafe_output:
-        return Result(reply=SAFE_HANDOFF, lead=lead, qualified=False, next_field=missing_field, needs_handoff=True)
+        return Result(reply=profile.safe_handoff, lead=lead, qualified=False, next_field=missing_field, needs_handoff=True)
     if missing_field is None:
-        return Result(reply="Obrigado. Encaminharemos as informações para um advogado.", lead=lead, qualified=True, handoff=lead)
-    return Result(reply=QUESTIONS[missing_field], lead=lead, qualified=False, next_field=missing_field)
+        return Result(reply=profile.done_reply, lead=lead, qualified=True, handoff=lead)
+    return Result(reply=questions[missing_field], lead=lead, qualified=False, next_field=missing_field)
