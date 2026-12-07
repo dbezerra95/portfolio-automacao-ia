@@ -1,20 +1,20 @@
-# Portfólio: Automação e IA aplicada
+# Portfólio de IA aplicada e automação
 
 [English](README.md) | **Português**
 
-Projetos práticos de automação, integração de sistemas e IA com supervisão humana.
-
 ![CI](https://github.com/dbezerra95/portfolio-automacao-ia/actions/workflows/ci.yml/badge.svg)
 
-## O que este repositório prova
+Sistemas de automação e IA no padrão de produção, reconstruídos como réplicas testadas de projetos reais. Cada um resolve um problema operacional concreto, deixa as decisões com uma pessoa e roda com limites de custo, de dados e de falha.
 
-- Automatização de processos e coleta de dados com resultados verificáveis.
-- Aplicação de IA em atendimento, triagem e análise, com decisões humanas quando necessário.
-- Engenharia com testes automatizados, integração de sistemas e CI.
+## Em resumo
 
-## Demos ao vivo
+- **12 pacotes**, cada um com a própria suíte de testes, rodada a cada mudança pelo CI.
+- **4 demos públicas** para testar agora, sem cadastro.
+- **IA só onde compensa:** um dos pipelines manda ao LLM apenas os casos de baixa confiança; quatro projetos não usam LLM.
+- **Controle rígido de custo:** as chamadas ao modelo nas demos públicas passam por um teto mensal em dólar que bloqueia ao estourar.
+- **Nenhum código, dado ou nome de cliente:** só dados sintéticos ou públicos.
 
-Rodando em público, sem cadastro. As três últimas abrem uma página interativa da API no navegador. Cada demo tem limite de uso para continuar gratuita e estável.
+## Teste em dois minutos
 
 | Demo | O que dá para fazer | Código |
 | --- | --- | --- |
@@ -23,11 +23,25 @@ Rodando em público, sem cadastro. As três últimas abrem uma página interativ
 | [Qualificação de leads](https://demo-lead.dbctech.tech) | Pela página interativa da API, mande mensagens como um interessado: o agente pergunta só o que falta e nunca guarda o texto da conversa. | [lead-qualifier-agent](lead-qualifier-agent/README.md) |
 | [Conciliação com sistema legado](https://demo-rpa.dbctech.tech) | Pela página interativa da API, rode um robô que compara registros com um sistema sem API e aponta as diferenças. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md) |
 
-Outras demos públicas do mesmo trabalho: [centro de comando de agentes de IA](https://agentes.dbctech.tech) (replay em 3D com dados sintéticos), [diagnóstico de segurança de software](https://picket.dbctech.tech) (relatório real anonimizado) e [AI Radar](https://radar.dbctech.tech) (curadoria diária de novidades de IA).
+Outras vitrines do mesmo trabalho: [centro de comando de agentes de IA](https://agentes.dbctech.tech) (replay em 3D com dados sintéticos), [diagnóstico de segurança de software](https://picket.dbctech.tech) (relatório real anonimizado) e [AI Radar](https://radar.dbctech.tech) (curadoria diária de novidades de IA).
 
-## Projetos
+## Destaques
 
-| Projeto | Em uma frase | Ver |
+**Classificação em escala, com LLM só onde precisa** ([spark-ai-cascade](spark-ai-cascade/README.md))
+O projeto original classificou 28,4 milhões de empresas com Spark num computador de mesa. Um modelo Spark ML resolve os casos de alta confiança e só o resto vai para um LLM. Medido no conjunto de teste original: linha de base 23,8%, Spark ML 71,7%; no subconjunto comparado com LLM, LLM sem contexto 54,9%, Spark ML 59,8%, LLM com contexto do Spark 63,9%.
+
+**Amostragem de solo por satélite com método honesto** ([soil-management-zones](soil-management-zones/README.md))
+As zonas precisam se repetir entre safras, o talhão uniforme recebe uma amostra composta só em vez de uma divisão artificial, e cada execução gera um resumo auditável das cenas usadas. No ar com três pivôs reais.
+
+**Agentes que não estouram o orçamento nem vazam dados** ([lead-qualifier-agent](lead-qualifier-agent/README.md), [llm-budget](llm-budget/README.md))
+Defesa contra prompt injection, saída validada por schema, nenhuma gravação do texto da conversa e teto mensal em dólar conferido antes de cada chamada.
+
+**Automação sem API** ([rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.md), [judicial-monitor](judicial-monitor/README.md))
+Lê telas de sistema legado e sistemas públicos do Judiciário pelo número do processo, com estado idempotente, alerta de falha e trilha de auditoria. O robô só lê; quem decide são as pessoas.
+
+## Catálogo de projetos
+
+| Projeto | Em uma frase | Código |
 | --- | --- | --- |
 | Resposta automática no Instagram | Responde comentários com palavra-chave por mensagem privada. | [instagram-auto-reply](instagram-auto-reply/README.pt-BR.md) |
 | Conciliação de legado | Compara contribuições da folha com um sistema sem API e destaca divergências para revisão. | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.pt-BR.md) |
@@ -40,9 +54,18 @@ Outras demos públicas do mesmo trabalho: [centro de comando de agentes de IA](h
 | Radar de IA | Reúne e resume notícias inéditas de fontes públicas. | [ai-radar](ai-radar/README.pt-BR.md) |
 | RAG de normativos | Responde perguntas sobre a LC 108/2001 e a LC 109/2001 citando o artigo e recusando quando não encontra. | [rag-normativos](rag-normativos/README.pt-BR.md) |
 | Zonas de manejo | Identifica diferenças de vegetação e sugere pontos para amostragem de solo. | [soil-management-zones](soil-management-zones/README.pt-BR.md) |
+| Teto de gasto com LLM | Reserva o custo máximo antes de cada chamada ao modelo e acerta o custo real depois, com teto mensal em dólar que sobrevive a reinício. | [llm-budget](llm-budget/README.md) |
 
+## Padrões de engenharia
 
-## Integrações com o Judiciário e bases públicas
+- **Testes e CI** em todos os pacotes; correção sai com teste de regressão.
+- **Supervisão humana** em todo ponto de decisão, com repasse para revisão.
+- **Resiliência:** troca de provedor, timeouts, filas e limites de uso nas demos públicas.
+- **Coleta idempotente** com detecção de mudança, sem duplicar registros.
+- **Proteção de dados:** só o mínimo chega ao modelo; dado pessoal é mascarado no atendimento e o texto da conversa nunca é gravado na qualificação de leads.
+
+<details>
+<summary><b>Integrações com o Judiciário e bases públicas</b></summary>
 
 | Base | O que se consulta | Como | Onde |
 | --- | --- | --- | --- |
@@ -58,7 +81,10 @@ Outras demos públicas do mesmo trabalho: [centro de comando de agentes de IA](h
 
 Todas as integrações usam rotas públicas, sem login de advogado nem certificado digital, e consultam por número de processo, nunca por pessoa.
 
-## Governança de IA por projeto
+</details>
+
+<details>
+<summary><b>Governança de IA por projeto</b> (risco, ponto de decisão humana, dado enviado ao modelo, auditoria)</summary>
 
 | Projeto | Classe de risco (baixo/médio/alto, avaliação própria) | Decisão humana em | O que sai para LLM externo | Registro/auditoria |
 | --- | --- | --- | --- | --- |
@@ -75,40 +101,12 @@ Todas as integrações usam rotas públicas, sem login de advogado nem certifica
 
 Classificação inspirada em políticas públicas de uso de IA (risco, supervisão humana, inventário); é uma autoavaliação, não uma certificação.
 
-## Requisitos
-
-| Requisito | Onde ver |
-| --- | --- |
-| Automação e RPA | [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.pt-BR.md), [rpa-collectors](rpa-collectors/README.pt-BR.md), [judicial-monitor](judicial-monitor/README.pt-BR.md) |
-| APIs e integração | [instagram-auto-reply](instagram-auto-reply/README.pt-BR.md), [judicial-monitor](judicial-monitor/README.pt-BR.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.pt-BR.md), [lead-qualifier-agent](lead-qualifier-agent/README.pt-BR.md) |
-| IA prática | Extração estruturada em [lead-qualifier-agent](lead-qualifier-agent/README.pt-BR.md), [spark-ai-cascade](spark-ai-cascade/README.pt-BR.md), [llm-router](llm-router/README.pt-BR.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.pt-BR.md) |
-| Arquitetura e banco de dados | [spark-ai-cascade](spark-ai-cascade/README.pt-BR.md), [rpa-collectors](rpa-collectors/README.pt-BR.md), [whatsapp-ai-agent](whatsapp-ai-agent/README.pt-BR.md) |
-| Boas práticas e evitar over-engineering | [spark-ai-cascade](spark-ai-cascade/README.pt-BR.md): LLM só onde compensa; [llm-router](llm-router/README.pt-BR.md) |
-| Monitorar e evoluir | Auditoria JSONL em [whatsapp-ai-agent](whatsapp-ai-agent/README.pt-BR.md), [rpa-legacy-reconciliation](rpa-legacy-reconciliation/README.pt-BR.md) e [judicial-monitor](judicial-monitor/README.pt-BR.md); alertas de falha em [ai-radar](ai-radar/README.pt-BR.md) e [judicial-monitor](judicial-monitor/README.pt-BR.md) |
-
-## Princípios
-
-- Humano no loop onde há decisão, com encaminhamento para revisão.
-- Fallback e resiliência diante de falhas de provedores e entregas.
-- Idempotência nas coletas, com identificação de registros e alterações.
-- Dados fictícios ou públicos, sem dado pessoal real.
-
-```mermaid
-flowchart LR
-    A[Entrada de dados] --> B[Automação e robôs]
-    B --> C[IA com guardrails]
-    C --> D[Humano]
-    D --> E[Sistemas e entrega]
-```
+</details>
 
 ## Como rodar
 
-Em cada projeto, execute `uv sync` e `uv run pytest -q`. Consulte seu README para executar as funcionalidades e configurar integrações.
-
-## Como regenerar as imagens
-
-Na raiz, execute `uv run --with rich --with playwright python scripts/make_screenshots.py`; se necessário, instale o navegador com `uv run --with playwright playwright install chromium`. A página Swagger usa recursos carregados pela internet. Para a tela do legado, execute `uv run python scripts/make_screenshot.py` dentro de `rpa-legacy-reconciliation/`, com a localidade `pt_BR.UTF-8` instalada no sistema.
+Em qualquer pacote: `uv sync` e depois `uv run pytest -q`. O README de cada pacote explica as funcionalidades e a configuração. Para regenerar as imagens, veja `scripts/make_screenshots.py`.
 
 ## Sobre
 
-Réplicas simplificadas e reescritas de projetos reais em produção. Nenhum código, dado ou nome de cliente foi reutilizado.
+Feito por [Daniel Bezerra](https://github.com/dbezerra95), engenheiro de IA com base em engenharia de dados e foco em automação de processos. No Brasil (UTC-3), trabalhando remoto. Estudos de caso em [portfolio.dbctech.com.br](https://portfolio.dbctech.com.br).
