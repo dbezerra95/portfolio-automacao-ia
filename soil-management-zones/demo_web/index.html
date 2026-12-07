@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="en" data-theme="dark" data-lang-storage="agro-lang">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zonas de Manejo e Amostragem de Solo | DBC Tech</title>
+  <title>Management Zones and Soil Sampling | DBC Tech</title>
+  <meta name="description" content="Compare 3 seasons of Sentinel-2 NDVI to decide whether a center pivot needs 1 composite soil sample or separate management zones.">
+  <script>(function(){try{var d=document.documentElement,k=d.getAttribute("data-lang-storage")||"agro-lang",l=localStorage.getItem(k);if(l==="en"||l==="pt-BR"){d.lang=l;if(l==="pt-BR"){document.title="Zonas de Manejo e Amostragem de Solo | DBC Tech";d.classList.add("i18n-pending");}}}catch(e){}})();</script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b1c12'/%3E%3Ccircle cx='12' cy='12' r='7.5' fill='none' stroke='%2358cc5a' stroke-width='2'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23f6f7f1'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,46 +16,46 @@
 <body>
   <main class="app-shell">
     <!-- Palco principal: Mapa MapLibre com imagem de satélite ESRI -->
-    <section class="map-stage" aria-label="Mapa de satélite e zonas de manejo">
+    <section class="map-stage" aria-label="Satellite map and management zones" data-i18n-aria="map.stageAria">
       <div id="map"></div>
 
       <!-- Chip de contexto no topo do mapa -->
       <div class="map-hud-top" id="mapHudTop" aria-live="polite"></div>
 
       <!-- Barra de ferramentas de desenho -->
-      <div class="draw-toolbar" id="drawToolbar" role="toolbar" aria-label="Ferramentas de desenho do polígono">
+      <div class="draw-toolbar" id="drawToolbar" role="toolbar" aria-label="Polygon drawing tools" data-i18n-aria="map.drawToolbarAria">
         <button type="button" class="map-tool-btn map-tool-primary" id="btnClosePoly" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-          Fechar contorno
+          <span data-i18n="map.closePoly">Close boundary</span>
         </button>
         <button type="button" class="map-tool-btn" id="btnUndoVertex" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-          Desfazer ponto
+          <span data-i18n="map.undoVertex">Undo point</span>
         </button>
         <button type="button" class="map-tool-btn" id="btnResetDraw" disabled>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-          Limpar
+          <span data-i18n="map.resetDraw">Clear</span>
         </button>
       </div>
 
       <!-- Indicador de varredura no mapa durante processamento -->
       <div class="map-scan-badge" id="mapScanBadge" aria-live="polite">
         <span class="pulse-ring" aria-hidden="true"></span>
-        <span id="mapScanText">Processando histórico Sentinel-2 (últimas 3 safras)</span>
+        <span id="mapScanText" data-i18n="map.scanDefault">Processing Sentinel-2 history (last 3 seasons)</span>
       </div>
 
       <!-- Legenda do mapa -->
       <div class="map-legend" id="mapLegend"></div>
 
       <!-- Atribuição obrigatória da ESRI sempre visível -->
-      <div class="sat-attribution">
-        Imagens de satélite: Esri, Maxar, Earthstar Geographics
+      <div class="sat-attribution" data-i18n="map.attribution">
+        Satellite imagery: Esri, Maxar, Earthstar Geographics
       </div>
     </section>
 
     <!-- Painel lateral direito (desktop) / Bottom Sheet (mobile) -->
-    <aside class="side-panel" id="sidePanel" aria-label="Painel de controle e resultados">
-      <button type="button" class="sheet-handle" id="sheetHandle" aria-label="Expandir ou recolher painel" aria-expanded="false"></button>
+    <aside class="side-panel" id="sidePanel" aria-label="Control and results panel" data-i18n-aria="panel.aria">
+      <button type="button" class="sheet-handle" id="sheetHandle" aria-label="Expand or collapse panel" data-i18n-aria="panel.sheetHandleAria" aria-expanded="false"></button>
 
       <div class="panel-brand">
         <div class="brand-lockup">
@@ -66,88 +68,94 @@
           </div>
           <div class="brand-text">
             <span class="brand-name">DBC <span>TECH</span></span>
-            <span class="brand-sub">Zonas de manejo e coleta de solo</span>
+            <span class="brand-sub" data-i18n="brand.sub">Management zones and soil sampling</span>
           </div>
         </div>
-        <button type="button" class="back-btn" id="btnBackHome" style="display:none;">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          Início
-        </button>
+        <div class="panel-brand-actions">
+          <button type="button" class="back-btn" id="btnBackHome" style="display:none;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            <span data-i18n="nav.home">Home</span>
+          </button>
+          <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="lang.switchAria">
+            <button type="button" data-set-lang="en" lang="en" aria-pressed="true">EN</button>
+            <button type="button" data-set-lang="pt-BR" lang="pt-BR" aria-pressed="false">PT</button>
+          </div>
+        </div>
       </div>
 
       <div class="panel-body" id="panelBody">
 
         <!-- VIEW 1: INÍCIO -->
-        <section class="state-view active" id="view-home" aria-label="Tela inicial">
+        <section class="state-view active" id="view-home" aria-label="Home screen" data-i18n-aria="home.aria">
           <div>
-            <h1 class="panel-title">Onde coletar solo no pivô e quantas amostras fazer</h1>
-            <p class="panel-lead">
-              A ferramenta compara o NDVI (índice de vigor da vegetação medido por satélite) das últimas 3 safras para indicar se o talhão pode receber 1 amostra composta ou se vale dividir em zonas.
+            <h1 class="panel-title" data-i18n="home.title">Where to sample soil on your center pivot and how many samples to take</h1>
+            <p class="panel-lead" data-i18n="home.lead">
+              This tool compares satellite-measured NDVI (vegetation vigor index) across the last 3 seasons to show whether the field can use 1 composite sample or should be split into management zones.
             </p>
           </div>
 
           <div>
             <div class="section-kicker">
-              <span>Escolha um pivô de exemplo</span>
+              <span data-i18n="home.examplesKicker">Choose a sample center pivot</span>
               <span class="mono">DF / GO</span>
             </div>
 
             <div class="example-list" id="exampleList" aria-live="polite"></div>
           </div>
 
-          <div class="or-divider">ou teste no seu talhão</div>
+          <div class="or-divider" data-i18n="home.orDivider">or test on your field</div>
 
           <div class="draw-box">
             <button type="button" class="btn btn-primary btn-block" id="btnStartDraw">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/><polyline points="22 8.5 12 15.5 2 8.5"/></svg>
-              Desenhar meu talhão
+              <span data-i18n="home.startDraw">Draw my field</span>
             </button>
             <div class="privacy-note">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              <span>
-                Limite de até <strong class="mono">200 ha</strong> (hectares). O contorno é desenhado direto no mapa, sem envio de arquivo (sem upload), e nada fica guardado após fechar a página.
+              <span data-i18n-html="home.privacyHtml">
+                Limit of up to <strong class="mono">200 ha</strong> (hectares). The boundary is drawn directly on the map with no file upload, and nothing is stored after closing the page.
               </span>
             </div>
           </div>
 
-          <div class="mini-flow" aria-label="Como funciona em 3 etapas">
+          <div class="mini-flow" aria-label="How it works in 3 steps" data-i18n-aria="home.stepsAria">
             <div class="mini-step">
               <span class="mini-step-num">01</span>
-              Escolha um pivô ou desenhe o talhão
+              <span data-i18n="home.step1">Pick a center pivot or draw your field</span>
             </div>
             <div class="mini-step">
               <span class="mini-step-num">02</span>
-              Histórico de 3 safras (Sentinel-2)
+              <span data-i18n="home.step2">3-season history (Sentinel-2)</span>
             </div>
             <div class="mini-step">
               <span class="mini-step-num">03</span>
-              Baixe o guia PDF e os pontos
+              <span data-i18n="home.step3">Download the PDF guide and points</span>
             </div>
           </div>
         </section>
 
         <!-- VIEW 2: DESENHANDO -->
-        <section class="state-view" id="view-draw" aria-label="Desenho do talhão">
+        <section class="state-view" id="view-draw" aria-label="Field drawing" data-i18n-aria="draw.aria">
           <div>
             <div class="section-kicker">
-              <span>Desenho no mapa</span>
-              <span class="mono">Máx. 200 ha</span>
+              <span data-i18n="draw.kicker">Map drawing</span>
+              <span class="mono" data-i18n="draw.maxHa">Max 200 ha</span>
             </div>
-            <h1 class="panel-title">Contorne o talhão clicando nos vértices</h1>
-            <p class="panel-lead">
-              Clique no mapa para adicionar pontos, dê duplo clique (ou clique no primeiro ponto) para fechar. A área em ha atualiza ao vivo.
+            <h1 class="panel-title" data-i18n="draw.title">Outline the field by clicking vertices</h1>
+            <p class="panel-lead" data-i18n="draw.lead">
+              Click the map to add points, double-click (or click the first point) to close. Area in ha updates live.
             </p>
           </div>
 
           <div class="area-meter-card" id="drawMeterCard">
             <div class="area-value-row">
               <div>
-                <div class="section-kicker" style="margin-bottom:4px;">Área desenhada</div>
-                <div class="area-big" id="drawAreaVal">0,0 ha</div>
+                <div class="section-kicker" style="margin-bottom:4px;" data-i18n="draw.drawnArea">Drawn area</div>
+                <div class="area-big" id="drawAreaVal">0.0 ha</div>
               </div>
               <div class="area-limit">
-                Limite: <strong class="mono">200,0 ha</strong><br>
-                <span id="drawVerticesCount" class="mono">0 vértices</span>
+                <span data-i18n-html="draw.limitHtml">Limit: <strong class="mono">200.0 ha</strong></span><br>
+                <span id="drawVerticesCount" class="mono">0 vertices</span>
               </div>
             </div>
             <div class="meter-track" aria-hidden="true">
@@ -156,47 +164,47 @@
             <div class="alert-inline alert-warn" id="drawStatusMsg" aria-live="polite"></div>
           </div>
 
-          <div class="info-box">
-            <strong>Parâmetros fixos da demonstração:</strong> cultura soja (janela aproximada de 01/12 a 28/02), últimas 3 safras do satélite Sentinel-2, bordadura descartada de 20 m e 10 subamostras por zona.
+          <div class="info-box" data-i18n-html="draw.paramsHtml">
+            <strong>Fixed demo parameters:</strong> soybean crop (approximate window Dec 01 to Feb 28), last 3 Sentinel-2 seasons, 20 m discarded headland buffer, and 10 subsamples per zone.
           </div>
 
           <div class="draw-actions-col">
             <button type="button" class="btn btn-primary btn-block" id="btnGenerateZones" disabled>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              Gerar zonas
+              <span data-i18n="draw.generateBtn">Generate zones</span>
             </button>
             <div class="privacy-note" style="padding: 2px 2px 0;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              <span>Nenhum polígono é armazenado no servidor após a análise. Sem upload de arquivos.</span>
+              <span data-i18n="draw.privacy">No polygon is stored on the server after analysis. No file uploads.</span>
             </div>
           </div>
         </section>
 
         <!-- VIEW 3: FILA E PROCESSAMENTO -->
-        <section class="state-view" id="view-queue" aria-label="Processamento em fila">
+        <section class="state-view" id="view-queue" aria-label="Queued processing" data-i18n-aria="queue.aria">
           <div>
             <div class="section-kicker">
-              <span>Análise em andamento</span>
-              <span class="badge badge-real">Fila serial</span>
+              <span data-i18n="queue.kicker">Analysis in progress</span>
+              <span class="badge badge-real" data-i18n="queue.serialBadge">Serial queue</span>
             </div>
-            <h1 class="panel-title">Calculando zonas de manejo</h1>
-            <p class="panel-lead">
-              O servidor público processa uma análise por vez para manter a demonstração estável para todos os visitantes.
+            <h1 class="panel-title" data-i18n="queue.title">Calculating management zones</h1>
+            <p class="panel-lead" data-i18n="queue.lead">
+              The public server processes one analysis at a time to keep the demo stable for all visitors.
             </p>
           </div>
 
           <div class="queue-banner" aria-live="polite">
             <div class="queue-top">
               <div>
-                <div class="section-kicker" style="margin-bottom:3px; color: var(--dbc-accent-glow);" id="queuePosLabel">Posição atual</div>
-                <div class="queue-pos" id="queuePosText">Na fila</div>
+                <div class="section-kicker" style="margin-bottom:3px; color: var(--dbc-accent-glow);" id="queuePosLabel">Current position</div>
+                <div class="queue-pos" id="queuePosText">In queue</div>
               </div>
               <div style="text-align:right;">
-                <div class="section-kicker" style="margin-bottom:3px; justify-content:flex-end;">Tempo estimado</div>
-                <div class="mono" style="font-size:15px; font-weight:600; color:var(--dbc-ink);" id="queueEtaText">Calculando...</div>
+                <div class="section-kicker" style="margin-bottom:3px; justify-content:flex-end;" data-i18n="queue.etaLabel">Estimated time</div>
+                <div class="mono" style="font-size:15px; font-weight:600; color:var(--dbc-ink);" id="queueEtaText">Calculating...</div>
               </div>
             </div>
-            <div class="meter-track" id="queueProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15" aria-label="Progresso estimado">
+            <div class="meter-track" id="queueProgressTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15" aria-label="Estimated progress" data-i18n-aria="queue.progressAria">
               <div class="meter-fill" id="queueProgressFill" style="width:15%;"></div>
             </div>
             <div class="queue-eta" id="queueMetaText"></div>
@@ -204,26 +212,26 @@
 
           <div>
             <div class="section-kicker">
-              <span>Etapas do processamento</span>
-              <span class="mono" id="queueStepsCount">0 de 4</span>
+              <span data-i18n="queue.stepsKicker">Processing stages</span>
+              <span class="mono" id="queueStepsCount">0 of 4</span>
             </div>
             <div class="pipeline-list" id="pipelineList"></div>
           </div>
 
-          <div class="info-box">
-            <strong>Uso justo da demonstração:</strong> cada pessoa pode rodar <strong>3 análises por hora</strong> para manter o acesso aberto e gratuito. Se preferir, os pivôs de exemplo ficam prontos sem fila.
+          <div class="info-box" data-i18n-html="queue.fairUseHtml">
+            <strong>Fair demo usage:</strong> each visitor can run <strong>3 analyses per hour</strong> to keep access open and free. If you prefer, the sample center pivots open immediately without queuing.
           </div>
 
-          <button type="button" class="btn btn-ghost btn-block" id="btnCancelQueue">
-            Cancelar e ver pivôs de exemplo
+          <button type="button" class="btn btn-ghost btn-block" id="btnCancelQueue" data-i18n="queue.cancelBtn">
+            Cancel and view sample pivots
           </button>
         </section>
 
         <!-- VIEW 4: RESULTADO (UNIFORME OU N ZONAS) -->
-        <section class="state-view" id="view-result" aria-label="Resultado da análise"></section>
+        <section class="state-view" id="view-result" aria-label="Analysis result" data-i18n-aria="result.aria"></section>
 
         <!-- VIEW 5: ERRO -->
-        <section class="state-view" id="view-error" aria-label="Estado de erro e recuperação"></section>
+        <section class="state-view" id="view-error" aria-label="Error and recovery state" data-i18n-aria="error.aria"></section>
 
       </div>
     </aside>
@@ -234,16 +242,16 @@
     <div class="modal-box">
       <div class="modal-header">
         <div>
-          <strong id="mapPreviewTitle" style="font-size:14px;">Mapa da análise</strong>
-          <div id="mapPreviewSubtitle" style="font-size:11.5px; color:var(--dbc-ink-3);">Visualização gerada pelo processamento</div>
+          <strong id="mapPreviewTitle" style="font-size:14px;" data-i18n="modal.defaultTitle">Analysis map</strong>
+          <div id="mapPreviewSubtitle" style="font-size:11.5px; color:var(--dbc-ink-3);" data-i18n="modal.defaultSubtitle">Generated visualization</div>
         </div>
         <div class="modal-header-actions">
           <div class="modal-tabs" id="modalTabs"></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btnCloseModal">Fechar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnCloseModal" data-i18n="modal.close">Close</button>
         </div>
       </div>
       <div class="modal-img-wrap">
-        <img id="mapPreviewImg" src="" alt="Visualização do mapa de zonas e pontos">
+        <img id="mapPreviewImg" src="" alt="Zone and sampling points map preview">
       </div>
     </div>
   </div>
