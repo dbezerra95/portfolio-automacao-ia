@@ -1,0 +1,130 @@
+{
+ "company": "Acme Consultoria LTDA (fictional)",
+ "opening": "2025-07",
+ "annex_paid": "III",
+ "months": {
+  "2025-07": {
+   "domestic": 8200.0,
+   "export": 0.0,
+   "prolabore": 2296.0,
+   "das_paid": 492.0
+  },
+  "2025-08": {
+   "domestic": 8750.5,
+   "export": 0.0,
+   "prolabore": 2450.14,
+   "das_paid": 525.04
+  },
+  "2025-09": {
+   "domestic": 9120.0,
+   "export": 0.0,
+   "prolabore": 2553.6,
+   "das_paid": 547.19
+  },
+  "2025-10": {
+   "domestic": 9480.25,
+   "export": 0.0,
+   "prolabore": 2654.47,
+   "das_paid": 568.81
+  },
+  "2025-11": {
+   "domestic": 9480.25,
+   "export": 0.0,
+   "prolabore": 2654.47,
+   "das_paid": 568.81
+  },
+  "2025-12": {
+   "domestic": 9800.0,
+   "export": 0.0,
+   "prolabore": 2744.0,
+   "das_paid": 588.0
+  },
+  "2026-01": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.12,
+   "das_paid": 621.02
+  },
+  "2026-02": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-03": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-04": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-05": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-06": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.12,
+   "das_paid": 621.02
+  },
+  "2026-07": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-08": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-09": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 2898.11,
+   "das_paid": 621.02
+  },
+  "2026-10": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 1750.0,
+   "das_paid": 621.02
+  },
+  "2026-11": {
+   "domestic": 10350.4,
+   "export": 0.0,
+   "prolabore": 1750.0,
+   "das_paid": null
+  },
+  "2026-12": {
+   "domestic": 10350.4,
+   "export": 12408.0,
+   "prolabore": null,
+   "das_paid": null
+  }
+ },
+ "das_due": {
+  "2026-11": "2026-12-18"
+ },
+ "foreign": [
+  {
+   "nfse": "7",
+   "client": "Client PT",
+   "currency": "EUR",
+   "amount": 2000,
+   "ptax": 6.204,
+   "month": "2026-12",
+   "converted": false
+  }
+ ],
+ "source": "dados sintéticos gerados por make_sample.py (empresa fictícia)"
+}

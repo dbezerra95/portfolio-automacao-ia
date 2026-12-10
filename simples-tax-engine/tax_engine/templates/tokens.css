@@ -1,0 +1,195 @@
+/*
+ * Dark design tokens (author's design system).
+ * Apple-like structure and finish.
+ * Dark is the default; light via [data-theme="light"] on any element.
+ * Contrast values are measured; see guide.html.
+ */
+
+/* ---------- Theme independent ---------- */
+:root {
+  /* brand constants */
+  --dbc-navy: #0a1820;
+  --dbc-petrol: #12303f;
+  --dbc-cyan: #2fc0d2;
+  --dbc-cyan-glow: #7fdce6;
+  --dbc-cyan-deep: #0b6e7a;
+  --dbc-paper: #f7f7f1;
+
+  /* type: Apple system stack, SF is never shipped as a webfont */
+  --dbc-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Noto Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --dbc-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+
+  /* scale (web). TV uses the --dbc-tv-* sizes. */
+  --dbc-text-caption: 0.75rem;     /* 12 */
+  --dbc-text-footnote: 0.8125rem;  /* 13 */
+  --dbc-text-subhead: 0.9375rem;   /* 15 */
+  --dbc-text-body: 1.0625rem;      /* 17 */
+  --dbc-text-title3: 1.25rem;      /* 20 */
+  --dbc-text-title2: 1.5rem;       /* 24 */
+  --dbc-text-title1: 2rem;         /* 32 */
+  --dbc-text-large: 2.75rem;       /* 44 */
+  --dbc-text-kpi: 4.5rem;          /* 72 */
+
+  --dbc-tv-label: 18px;            /* smallest text allowed on TV */
+  --dbc-tv-body: 22px;
+  --dbc-tv-title: 32px;
+  --dbc-tv-number: 64px;
+  --dbc-tv-kpi: 128px;
+
+  --dbc-weight-thin: 300;          /* large numbers only (>= 28px) */
+  --dbc-weight-regular: 400;
+  --dbc-weight-medium: 500;
+  --dbc-weight-semibold: 600;
+  --dbc-weight-bold: 700;
+
+  --dbc-leading-tight: 1.1;
+  --dbc-leading-snug: 1.3;
+  --dbc-leading-body: 1.55;
+  --dbc-tracking-display: -0.03em;
+  --dbc-tracking-title: -0.015em;
+  --dbc-tracking-caps: 0.06em;
+
+  /* radius */
+  --dbc-radius-xs: 6px;
+  --dbc-radius-control: 12px;
+  --dbc-radius-balloon: 16px;
+  --dbc-radius-card: 20px;
+  --dbc-radius-widget: 26px;
+  --dbc-radius-pill: 999px;
+
+  /* space: 4px grid */
+  --dbc-space-1: 4px;
+  --dbc-space-2: 8px;
+  --dbc-space-3: 12px;
+  --dbc-space-4: 16px;
+  --dbc-space-5: 24px;
+  --dbc-space-6: 32px;
+  --dbc-space-7: 48px;
+  --dbc-space-8: 64px;
+  --dbc-space-9: 96px;
+  --dbc-tv-safe-x: 52px;
+  --dbc-tv-safe-y: 40px;
+  --dbc-tap-min: 44px;
+
+  /* motion: calm, no bounce, nothing loops fast */
+  --dbc-dur-press: 120ms;
+  --dbc-dur-hover: 200ms;
+  --dbc-dur-enter: 420ms;
+  --dbc-dur-ambient: 1200ms;       /* TV data crossfades */
+  --dbc-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --dbc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dbc-press-scale: 0.97;
+}
+
+/* ---------- Dark (default): TV, site, panels, web portfolio ---------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --dbc-bg: #050d11;
+  --dbc-bg-glow: rgba(18, 48, 63, 0.62);
+  --dbc-surface-1: #0f1a20;        /* card */
+  --dbc-surface-2: #17252c;        /* inner box, hover */
+  --dbc-surface-3: #20323b;        /* pressed, selected segment */
+  --dbc-surface-accent: #112d3a;   /* highlighted widget */
+  --dbc-glass: rgba(20, 29, 35, 0.86);
+  --dbc-glass-accent: rgba(18, 45, 58, 0.93);
+
+  --dbc-text-1: #f7f7f1;
+  --dbc-text-2: #b9c7cc;
+  --dbc-text-3: #93a7ae;
+
+  --dbc-accent: #2fc0d2;           /* fills, marks, focus ring */
+  --dbc-accent-text: #7fdce6;      /* links and accent text */
+  --dbc-accent-soft: rgba(47, 192, 210, 0.16);
+  --dbc-accent-line: rgba(47, 192, 210, 0.44);
+
+  --dbc-button-bg: #2fc0d2;
+  --dbc-button-bg-hover: #55cfde;
+  --dbc-button-bg-active: #24a9ba;
+  --dbc-button-text: #04161b;
+
+  --dbc-ok: #30d158;
+  --dbc-warn: #ffb340;
+  --dbc-error: #ff7a72;
+  --dbc-info: #6cb4ff;
+  --dbc-ok-soft: rgba(48, 209, 88, 0.15);
+  --dbc-warn-soft: rgba(255, 179, 64, 0.15);
+  --dbc-error-soft: rgba(255, 122, 114, 0.15);
+  --dbc-info-soft: rgba(108, 180, 255, 0.15);
+
+  --dbc-hairline: rgba(247, 247, 241, 0.11);
+  --dbc-hairline-strong: rgba(247, 247, 241, 0.22);
+
+  --dbc-shadow-1: 0 2px 8px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dbc-shadow-2: 0 8px 22px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --dbc-shadow-3: 0 18px 44px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --dbc-glow: 0 0 36px rgba(47, 192, 210, 0.22);  /* ceiling; one element per screen */
+}
+
+/* ---------- Light: PDF, proposals, e-mail, print ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --dbc-bg: #eef3f4;
+  --dbc-bg-glow: rgba(47, 192, 210, 0.10);
+  --dbc-surface-1: #ffffff;
+  --dbc-surface-2: #f4f7f8;
+  --dbc-surface-3: #e6edef;
+  --dbc-surface-accent: #e4f5f7;
+  --dbc-glass: rgba(255, 255, 255, 0.92);
+  --dbc-glass-accent: rgba(228, 245, 247, 0.96);
+
+  --dbc-text-1: #0a1820;
+  --dbc-text-2: #3b4b52;
+  --dbc-text-3: #52636a;
+
+  --dbc-accent: #0e7f8c;           /* fills and marks; not for small text on tinted boxes */
+  --dbc-accent-text: #0b6e7a;      /* links and accent text, AA on every light surface */
+  --dbc-accent-soft: rgba(14, 127, 140, 0.10);
+  --dbc-accent-line: rgba(14, 127, 140, 0.38);
+
+  --dbc-button-bg: #0b6e7a;
+  --dbc-button-bg-hover: #095f69;
+  --dbc-button-bg-active: #074f58;
+  --dbc-button-text: #ffffff;
+
+  --dbc-ok: #146c2e;
+  --dbc-warn: #8a4b00;
+  --dbc-error: #b8231a;
+  --dbc-info: #0759ad;
+  --dbc-ok-soft: rgba(52, 199, 89, 0.14);
+  --dbc-warn-soft: rgba(255, 149, 0, 0.13);
+  --dbc-error-soft: rgba(255, 59, 48, 0.09);
+  --dbc-info-soft: rgba(0, 122, 255, 0.09);
+
+  --dbc-hairline: rgba(10, 24, 32, 0.11);
+  --dbc-hairline-strong: rgba(10, 24, 32, 0.22);
+
+  --dbc-shadow-1: 0 1px 3px rgba(10, 24, 32, 0.07);
+  --dbc-shadow-2: 0 6px 20px rgba(10, 24, 32, 0.09);
+  --dbc-shadow-3: 0 16px 40px rgba(10, 24, 32, 0.14);
+  --dbc-glow: none;
+}
+
+.dbc-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dbc-dur-press: 0ms;
+    --dbc-dur-hover: 0ms;
+    --dbc-dur-enter: 0ms;
+    --dbc-dur-ambient: 0ms;
+    --dbc-press-scale: 1;
+  }
+}
+
+@media print {
+  [data-theme="light"] {
+    --dbc-shadow-1: none;
+    --dbc-shadow-2: none;
+    --dbc-shadow-3: none;
+  }
+}

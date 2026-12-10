@@ -50,6 +50,7 @@ Lê telas de sistema legado e sistemas públicos do Judiciário pelo número do 
 | Qualificação de leads | Extrai dados iniciais de mensagens e prepara resumo para revisão por advogado. | [lead-qualifier-agent](lead-qualifier-agent/README.pt-BR.md) |
 | Cascata de classificação | Cascata de classificação: Spark ML resolve o que tem confiança e só o resto vai para a LLM, com acurácia e custo medidos no projeto original. | [spark-ai-cascade](spark-ai-cascade/README.pt-BR.md) |
 | Roteador de LLM | Tenta outro provedor quando uma resposta falha temporariamente. | [llm-router](llm-router/README.pt-BR.md) |
+| Motor de impostos | Recalcula a guia do Simples ao centavo, avisa o Fator R e projeta o ano com contratos novos. | [simples-tax-engine](simples-tax-engine/README.pt-BR.md) |
 | Coletores RPA | Coleta dados públicos e identifica alterações sem duplicar registros. | [rpa-collectors](rpa-collectors/README.pt-BR.md) |
 | Radar de IA | Reúne e resume notícias inéditas de fontes públicas. | [ai-radar](ai-radar/README.pt-BR.md) |
 | RAG de normativos | Responde perguntas sobre a LC 108/2001 e a LC 109/2001 citando o artigo e recusando quando não encontra. | [rag-normativos](rag-normativos/README.pt-BR.md) |
@@ -94,6 +95,7 @@ Todas as integrações usam rotas públicas, sem login de advogado nem certifica
 | [lead-qualifier-agent](lead-qualifier-agent/README.pt-BR.md) | Alto | Decisão jurídica com advogado | Uma mensagem do lead por chamada e campos ausentes; histórico reprocessado individualmente | Resumo retornado ao integrador; API não persiste dados |
 | [spark-ai-cascade](spark-ai-cascade/README.pt-BR.md) | Médio | Uso dos resultados da classificação | Na réplica, dados sintéticos de casos de baixa confiança | Métricas de acurácia e custo no projeto original |
 | [llm-router](llm-router/README.pt-BR.md) | Médio | Uso da resposta e configuração de provedores | Prompt informado pelo usuário | Provedor e latência na resposta; sem auditoria persistente |
+| [simples-tax-engine](simples-tax-engine/README.pt-BR.md) | Baixo | Pagar guia e emitir nota ficam com uma pessoa; a ferramenta só calcula | Sem LLM | Calculado x pago por mês no painel |
 | [rpa-collectors](rpa-collectors/README.pt-BR.md) | Baixo | Uso dos dados coletados | Nenhum LLM | Registros e hashes em SQLite; contagens por execução |
 | [ai-radar](ai-radar/README.pt-BR.md) | Baixo | Leitura e uso do digest | Título e descrição de notícia pública | Digest, estado de links e alerta de falha |
 | [rag-normativos](rag-normativos/README.pt-BR.md) | Baixo | Interpretação e resposta oficial ficam com a área responsável | Nenhum por padrão (LLM local); trechos de lei pública se configurado | Pergunta, artigos recuperados e flag grounded em JSONL |

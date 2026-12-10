@@ -50,6 +50,7 @@ Reads legacy screens and public court systems by case number, with idempotent st
 | Lead qualification | Extracts initial information from messages and prepares a summary for review by a lawyer. | [lead-qualifier-agent](lead-qualifier-agent/README.md) |
 | Classification cascade | Spark ML handles confident classifications and sends only the rest to an LLM, with accuracy and cost measured in the original project. | [spark-ai-cascade](spark-ai-cascade/README.md) |
 | LLM router | Tries another provider when a response encounters a temporary failure. | [llm-router](llm-router/README.md) |
+| Tax engine | Recomputes a small company's monthly tax guide to the cent, flags the factor R and projects the year with new contracts. | [simples-tax-engine](simples-tax-engine/README.md) |
 | RPA collectors | Collects public data and detects changes without duplicating records. | [rpa-collectors](rpa-collectors/README.md) |
 | AI radar | Collects and summarizes unseen news from public sources. | [ai-radar](ai-radar/README.md) |
 | Regulations RAG | Answers questions in Portuguese about LC 108/2001 and LC 109/2001, Brazilian complementary laws on pension funds, citing the article and declining when no supporting text is found. | [rag-normativos](rag-normativos/README.md) |
@@ -94,6 +95,7 @@ All integrations use public endpoints, without a lawyer's login or digital certi
 | [lead-qualifier-agent](lead-qualifier-agent/README.md) | High | Legal decisions by a lawyer | One lead message per call and missing fields; history reprocessed individually | Summary returned to the integrator; API does not persist data |
 | [spark-ai-cascade](spark-ai-cascade/README.md) | Medium | Using classification results | In the replica, synthetic data from low-confidence cases | Accuracy and cost metrics in the original project |
 | [llm-router](llm-router/README.md) | Medium | Using the response and configuring providers | User-supplied prompt | Provider and latency in the response; no persistent audit log |
+| [simples-tax-engine](simples-tax-engine/README.md) | Low | Paying guides and issuing invoices stay with a person; the tool only calculates | No LLM | Calculated vs paid per month in the dashboard |
 | [rpa-collectors](rpa-collectors/README.md) | Low | Using collected data | No LLM | Records and hashes in SQLite; counts per run |
 | [ai-radar](ai-radar/README.md) | Low | Reading and using the digest | Public news title and description | Digest, link state and failure alert |
 | [rag-normativos](rag-normativos/README.md) | Low | Interpretation and official answers remain with the responsible team | None by default (local LLM); public legal passages if configured | Question, retrieved articles and grounded flag in JSONL |
