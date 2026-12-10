@@ -20,6 +20,7 @@ jobs:
           - spark-ai-cascade
           - rag-normativos
           - llm-budget
+          - simples-tax-engine
     defaults:
       run:
         working-directory: ${{ matrix.project }}

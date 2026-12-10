@@ -1,0 +1,4 @@
+out/
+vendor/
+data/rtc.db
+data/*.tmp
